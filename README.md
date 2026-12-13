@@ -3,8 +3,9 @@
 Provider-neutral agent tooling for Blender, Godot and 3D projects. The main
 Tools_C has [34 canonical skills](docs/skills.md), nine compatible legacy Blender
 routes, reusable checkers and project integration. Tools_C Light is a separate
-product. [Release 4.4.0](https://github.com/ConstantineJJ/Tools-C/releases/tag/v4.4.0)
-contains the distributable toolkit and checksums.
+product. [Release 4.4.5](https://github.com/ConstantineJJ/Tools-C/releases/tag/v4.4.5)
+includes the [toolkit ZIP](https://github.com/ConstantineJJ/Tools-C/releases/download/v4.4.5/Tools_C-4.4.5.zip)
+and [SHA-256 checksums](https://github.com/ConstantineJJ/Tools-C/releases/download/v4.4.5/SHA256SUMS.txt).
 
 Skills own procedures; project profiles hold replaceable project choices;
 contracts declare machine-checkable invariants. The shared
@@ -73,6 +74,13 @@ Local synchronization alone does not prove the live service has loaded changes.
 - [Anime character modeling](skills/blender-anime-character-modeling/SKILL.md):
   stylized humanoid form, faces, eyes, hair and clothing with scoped visual QA;
   a compact core plus body, face, hair and toon-look profiles loaded per task.
+- [Godot gameplay](skills/godot-gameplay-implementation/SKILL.md) and
+  [runtime checks](skills/godot-runtime-evidence/SKILL.md): route GDScript,
+  input and signal work separately from asset imports. Run a project-wide
+  parse check, scripted input scenarios and frame capture with
+  [engine_check.py](docs/engines.md). Captured frames require visual review.
+- [Blender assembly fit](skills/blender-assembly-fit/SKILL.md): diagnose how
+  parts fit together before changing geometry.
 - [Agent Vision](docs/agent-vision.md): fixed/named-camera captures, silhouettes,
   world-space measurements, calibrated contour/landmark comparison, difference
   maps and localized findings through existing capture and QA helpers.
