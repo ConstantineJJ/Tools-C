@@ -73,3 +73,14 @@ class IntegrityTests(unittest.TestCase):
             self.assertNotIn("Tools_C Light", (ROOT / path).read_text(encoding="utf-8"))
         self.assertIn("released in 4.4.5", (ROOT / "skills/blender-assembly-fit/SKILL.md").read_text(encoding="utf-8"))
         self.assertIn("18 operations", (ROOT / "docs/tools-c-plugin.md").read_text(encoding="utf-8"))
+
+    def test_release_version(self):
+        def read(name):
+            return (ROOT / name).read_text(encoding="utf-8")
+        version = json.loads(read("manifest.json"))["version"]
+        for file in ("plugins/tools-c/plugin.json", "plugins/tools-c/.codex-plugin/plugin.json"):
+            self.assertEqual(json.loads(read(file))["version"], version)
+        self.assertEqual(read("README.md").splitlines()[0], "# Tools_C " + version)
+        self.assertIn("Tools_C architecture " + version, read(".tooling/profile.md"))
+        self.assertEqual(read("docs/architecture-v4.md").splitlines()[0], "# Tools_C architecture " + version)
+        self.assertTrue(read("docs/release-v" + version + ".md").startswith("# Tools_C " + version))

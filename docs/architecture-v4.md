@@ -1,6 +1,6 @@
-# Tools_C architecture 4.4.5
+# Tools_C architecture 4.5.0
 
-Architecture 4.4.5 has thirty-four canonical skills, one shared foundation, nine stable
+Architecture 4.5.0 has thirty-four canonical skills, one shared foundation, nine stable
 legacy aliases, explicit rig/animation/export/Godot asset ownership, deterministic
 stage snapshots and visual capture, bounded GLB inspection, Python preflight and
 deployment evidence. Contract/profile/catalog format schema_version remains 1.
@@ -10,6 +10,10 @@ references/procedure.md for the four largest domain skills, GPU captures and liv
 addon identity in deployment_info.
 4.4.5 adds Godot runtime evidence (whole-project parse gate, input-action scenarios,
 frame capture), a gameplay implementation owner and keyword routing for both.
+4.5.0 verifies scenario coverage, follows moved UIDs, scopes Godot delivery, separates
+search suggestions from loaded owners and fingerprints the full catalog. Tracked
+locomotion is a conditional vehicle reference. Adapter integrations keep the existing
+route_task and context signatures. See [release notes](release-v4.5.0.md).
 Historical v1 reports and lesson provenance retain their original versions.
 
 The four new production owners cover mechanic gyms, isolated parallel agent work,
