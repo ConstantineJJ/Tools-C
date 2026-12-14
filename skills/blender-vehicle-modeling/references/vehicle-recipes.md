@@ -38,6 +38,14 @@ Read the parent [vehicle specialist](../SKILL.md), active project profile and ap
 
 **Mini acceptance:** axle station map, cab-to-frame anchors, wheel-set pivots, trailer/hitch relationship if applicable, inspected V1/V2 evidence and the applicable V3 motion samples.
 
+## Recipe D — tracked vehicle
+
+1. **Mark the ground and support envelope.** Record clearance, contact length and left/right center spacing.
+2. **Block one side.** Place the rolling envelope and check the return curve against the body in side view.
+3. **Run V1.** Review the silhouette and ground contact at game scale before adding tread relief.
+4. **Choose the motion representation.** Follow [tracked locomotion](tracked-locomotion.md) for strip, distributed links or baked animation. Keep pivots and UV direction consistent.
+5. **Verify the handoff.** Inspect the mirrored side, covers, contact shadows and loop seam in the imported game view. Record any untested target behavior.
+
 ## Cross-domain handoffs
 
 - The [visual PASS 0](../../visual-reference-reconstruction/SKILL.md) owns concept/source certainty. Vehicle work consumes one Model Contract, it does not mint competing identities.

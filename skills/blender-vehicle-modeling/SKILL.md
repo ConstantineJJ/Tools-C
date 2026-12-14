@@ -1,6 +1,6 @@
 ---
 name: blender-vehicle-modeling
-description: "Create or substantially revise cars, trucks, buses, motorcycles, trailers and other wheeled vehicles in Blender: stance, wheelbase/track, body surfaces, panels, wheels, visible suspension, articulation and game-ready reduction. Props, electronics, rigging, animation and export keep their owners."
+description: "Create or substantially revise cars, trucks, buses, motorcycles, trailers and other wheeled and tracked vehicles in Blender: stance, wheelbase/track, body surfaces, panels, wheels, visible suspension, articulation and game-ready reduction. Props, electronics, rigging, animation and export keep their owners."
 ---
 
 # Blender vehicle modeling
@@ -13,8 +13,10 @@ Follow the user's target, active project/profile, approved reference/concept and
 
 ## Scope and ownership
 
+For tracked vehicles only, use [tracked locomotion](references/tracked-locomotion.md) for belt geometry, motion and contacts.
+
 Own:
-- cars, trucks, vans, buses, wheeled utility vehicles, trailers and carts;
+- cars, trucks, vans, buses, wheeled and tracked utility vehicles, trailers and carts;
 - motorcycles/scooters when wheeled-vehicle construction is the central problem;
 - body proportion, wheelbase, track width, ride height and major overhangs;
 - body panels, glass openings, lights, bumpers, grilles, wheel arches and exterior assemblies;
@@ -54,7 +56,7 @@ Establish the minimum useful brief:
 
 If reference views disagree, establish which source is authoritative before locking wheelbase or body contour. Blueprints from the internet can be inaccurate or mismatched to trim/year; do not force photographs to fit a bad drawing.
 
-For a concrete class-specific build sequence, select exactly the applicable [vehicle quick recipe](references/vehicle-recipes.md): passenger/stylized car, motorcycle/scooter, or heavy truck/multi-axle/trailer. Recipes are execution aids, not separate owners or substitute source authority. Do not load all recipes or run unneeded stages for a narrow edit.
+For a concrete class-specific build sequence, select exactly the applicable [vehicle quick recipe](references/vehicle-recipes.md): passenger/stylized car, motorcycle/scooter, heavy truck/multi-axle/trailer, or D for tracked vehicles. Recipes are execution aids, not separate owners or substitute source authority. Do not load all recipes or run unneeded stages for a narrow edit.
 
 ## Reference and measurement strategy
 

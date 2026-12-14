@@ -36,7 +36,7 @@ FORM_OWNERS = {"blender-character-modeling", "blender-anime-character-modeling",
                "blender-props", "blender-vegetation"}
 
 
-def document_paths(root, alias):
+def document_paths(root, alias, *, task=""):
     """Ordered canonical document identities, independent of context transport."""
     manifest = catalog(root)
     canonical = {s["id"]: s["path"] for s in manifest["skills"]}
@@ -58,6 +58,13 @@ def document_paths(root, alias):
     if alias == "Blender_Character_Rigging_Animation_Godot_SKILL":
         paths.extend(canonical[s] for s in SPECIALISTS)
         paths.append("skills/blender-animation/references/motion.md")
+    elif alias == "blender-vehicle-modeling" and task:
+        import re
+        # The context builder supplies positive clauses. Direct legacy reads remain bounded.
+        clean = re.sub(r"\b(?:race|racing|animation|audio|sound|camera|wheel|music) tracks?\b|\btrack (?:width|day)\b",
+                       "", task, flags=re.I)
+        if re.search(r"\b(?:tanks?|tracked|tracks?)\b|\b(?:гусениц|гусенич|танк|бронетехник|вездеход)", clean, re.I):
+            paths.append("skills/blender-vehicle-modeling/references/tracked-locomotion.md")
     elif alias == "blender-animation":
         paths.append("skills/blender-animation/references/motion.md")
     elif alias == "blender-destruction-assets":

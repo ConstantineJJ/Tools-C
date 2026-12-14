@@ -35,13 +35,14 @@ def assembly_fit_route(task):
         query))
 
 
-def render_context(root, owner, procedures=()):
+def render_context(root, owner, procedures=(), *, task=""):
     # Keep the reader's two-argument API: a live adapter may cache that module.
     reader = runpy.run_path(str(Path(__file__).with_name('read_blender_skill.py')))
     content=reader['render'](root,owner)
     # One dependency inventory for direct, legacy and context readers. A cached
     # two-argument renderer may omit documents, but cannot redefine this list.
-    paths=[p for p in reader['document_paths'](root,owner) if f'SOURCE: {p}\n\n' not in content]
+    options = dict(task=task) if owner == "blender-vehicle-modeling" else {}
+    paths=[p for p in reader['document_paths'](root,owner,**options) if f'SOURCE: {p}\n\n' not in content]
     for procedure in procedures:
         if procedure not in PROCEDURES:
             raise ValueError(f'Unknown Blender procedure: {procedure}')
@@ -536,7 +537,7 @@ def context(root, task, max_chars=60000, known_documents=None, requested_documen
                   and all(o == "verification" or o.startswith("godot-") for o in requested)
                   and not re.search(r"blender|блендер|\bgl[bt]f?\b|\.blend|модел|меш|\b(?:model|mesh)\b", query))
     for name in requested:
-        content=render_context(root,name,procedures if name == 'blender-pipeline' else ())
+        content=render_context(root,name,procedures if name == 'blender-pipeline' else (), task=query)
         blocks=_context_documents(content)
         # This pointer repeats foundation/pipeline rather than adding rules.
         defer={'skills/blender-pipeline/references/core.md':'Legacy compatibility pointer; foundation and pipeline are delivered directly'}

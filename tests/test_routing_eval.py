@@ -66,3 +66,25 @@ class RoutingTests(unittest.TestCase):
             self.assertNotIn(owner, m.route_task(prompt))
         self.assertIn("blender-architecture-environment", m.route_task("Сделай машину. Сделай крышу дома."))
         self.assertIn("blender-roads-infrastructure", m.route_task("Смоделируй рампу"))
+
+    def test_tracked_context(self):
+        path = "skills/blender-vehicle-modeling/references/tracked-locomotion.md"
+        for prompt, tracked in (("Сделай модель танка", True), ("Смоделируй гусеничный трактор", True),
+                                ("Model a tracked vehicle", True), ("Сделай седан", False),
+                                ("Model a wheeled car", False), ("Сделай седан без гусениц", False),
+                                ("Make a car for a race track", False)):
+            with self.subTest(prompt=prompt):
+                result = m.context(m.ROOT, prompt)
+                self.assertIn("blender-vehicle-modeling", result["routing"]["owners"])
+                self.assertTrue(result["ok"])
+                content = "".join(s["content"] for s in result["skills"])
+                self.assertEqual(content.count("SOURCE: " + path), int(tracked))
+                self.assertEqual(path in result["receipts"], tracked)
+        for task in ("Animation track", "гоночная трасса", "гусеница бабочки"):
+            self.assertNotIn("blender-vehicle-modeling", m.route_task(task))
+        task = "Сделай танк с гусеницами и башней с пушкой"
+        partial = m.context(m.ROOT, task, max_chars=8000)
+        self.assertFalse(partial["ok"])
+        retry = m.context(m.ROOT, task, max_chars=200000, known_documents=partial["receipts"])
+        self.assertTrue(retry["ok"])
+        self.assertIn(path, retry["receipts"])
