@@ -36,3 +36,20 @@ class IntegrityTests(unittest.TestCase):
         for path in ROOT.glob("skills/*/SKILL.md"):
             header = yaml.safe_load(path.read_text(encoding="utf-8").split("---", 2)[1])
             self.assertEqual(header["description"], skill_catalog._header(path)[0]["description"])
+
+    def test_fingerprints(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            for name in ("skills", "docs", "tools", ".tooling", "adapters", "plugins", "tests"):
+                shutil.copytree(ROOT / name, root / name)
+            shutil.copyfile(ROOT / "manifest.json", root / "manifest.json")
+            shutil.copyfile(ROOT / "README.md", root / "README.md")
+            before = runtime.fingerprints(root)
+            path = "skills/godot-runtime-evidence/SKILL.md"
+            with (root / path).open("a", encoding="utf-8") as stream:
+                stream.write("\nChange\n")
+            after = runtime.fingerprints(root)
+            self.assertNotEqual(before["catalog_digest"], after["catalog_digest"])
+            self.assertEqual([p for p, h in before["documents"].items() if h != after["documents"][p]], [path])
+            self.assertEqual(sum(p.endswith("/SKILL.md") for p in before["documents"]), 34)
+            self.assertIn("tools/mcp_runtime.py", before["router_sha256"])

@@ -576,5 +576,16 @@ def context(root, task, max_chars=60000, known_documents=None, requested_documen
 def fingerprints(root):
     manifest=catalog(root)
     contexts={alias:hashlib.sha256(render(root,alias).encode()).hexdigest() for alias in manifest['blender_aliases']}
-    return dict(architecture=manifest['version'],canonical_root=str(root),contexts=contexts,
+    def sha(path):
+        return hashlib.sha256(existing(root, path).read_bytes()).hexdigest()
+
+    paths = {file.relative_to(root).as_posix()
+             for pattern in ("skills/**/*.md", "docs/*.md", "skills/*/scripts/**/*")
+             for file in Path(root).glob(pattern)
+             if file.is_file() and "__pycache__" not in file.parts and file.suffix != ".pyc"}
+    routers = ("tools/mcp_runtime.py", "tools/read_blender_skill.py", "tools/skill_catalog.py")
+    full = dict(manifest_sha256=sha("manifest.json"), router_sha256={p: sha(p) for p in routers},
+                documents={p: sha(p) for p in sorted(paths)})
+    digest = hashlib.sha256(json.dumps(full, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    return dict(**full, catalog_digest=digest, architecture=manifest['version'],canonical_root=str(root),contexts=contexts,
                 context_digest=hashlib.sha256(json.dumps(contexts,sort_keys=True).encode()).hexdigest())
