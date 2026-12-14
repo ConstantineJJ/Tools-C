@@ -21,13 +21,12 @@ static validation: `tools/godot_runtime.py`.
 ```
 
 - `frames` is an integer from 1 to 36000. Each step needs an integer `frame` and each check an integer
-  `at_frame` from zero through `frames - 1`. At the physics signal, steps run before checks and before
-  the scene processes that tick. Check gameplay consequences on a later tick.
+  `at_frame` from zero through `frames - 1`. Steps run at the physics signal. Checks run after the scene processes that tick. Check gameplay consequences on a later tick.
 - Each check specifies exactly one of `input_action`, boolean `exists` or `property` with a `value`.
   Use separate records for multiple checks. Operators are ==, !=, <, <=, >, >= and approx (nonnegative tolerance).
 - A call needs a method and optional array of arguments. Input steps need a name and optional strength in [0,1].
-- `action`: `press`, `release`, `tap` (press then release in one frame) send an InputEventAction for an
-  existing InputMap action. An unknown action is logged as an error and the run fails.
+- `action`: `press`, `release`, `tap` (press at N, release before steps at N+1) send an InputEventAction for an
+  existing InputMap action. Unknown actions fail the run. A tap counts as one step and two input events. A last-frame tap releases on a cleanup tick.
 - `node` is relative to the scene root; `.` is the root. `property` accepts sub-paths such as `position:y`.
 - Arrays of 2 or 3 numbers compare against Vector2 / Vector3.
 - `{"at_frame": 1, "input_action": "jump"}` passes only when the InputMap has that action with at least one

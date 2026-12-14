@@ -54,3 +54,15 @@ class EngineTests(unittest.TestCase):
             self.assertEqual(result["steps_applied"], 0)
             self.assertTrue(result["steps_failed"])
             self.assertFalse(result["passed"])
+
+    def test_jump(self):
+        for actions in (("tap",), ("press", "release")):
+            with self.subTest(actions=actions):
+                rows = self.run_case("jump_tap", frames=10,
+                              steps=[dict(frame=f, action=a, name="jump")
+                                     for f, a in zip((5, 7), actions)],
+                              assertions=[dict(at_frame=6, property="velocity:y", op="<", value=0)])
+
+                report = json.loads(rows[2]["evidence"][0].split(" ", 1)[1])
+                self.assertEqual(report["input_events"], 2)
+                self.assertEqual(report["steps_applied"], len(actions))

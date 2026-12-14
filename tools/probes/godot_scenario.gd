@@ -19,6 +19,8 @@ var _assertions: Array = []
 var _results: Array = []
 var _applied := 0
 var _failed: Array = []
+var _releases: Array[StringName] = []
+var _events := 0
 
 
 func _initialize() -> void:
@@ -54,8 +56,14 @@ func _probe() -> void:
 	var frames := int(data["frames"])
 	for frame in range(frames):
 		await physics_frame
+		_release_taps()
 		_apply_steps(frame)
+		# Physics timers run after the scene has processed this tick.
+		await create_timer(0.0, true, true).timeout
 		_check(frame)
+	if not _releases.is_empty():
+		await physics_frame
+		_release_taps()
 	var seen := {}
 	var passed := not _assertions.is_empty() and _results.size() == _assertions.size()
 	for item in _results:
@@ -68,7 +76,7 @@ func _probe() -> void:
 			unfired += 1
 	passed = passed and unfired == 0 and _applied == _steps.size() and _failed.is_empty()
 	print("TOOLS_C_GODOT_SCENARIO ", JSON.stringify({
-		"scene": data["scene"], "frames": frames, "steps_applied": _applied,
+		"scene": data["scene"], "frames": frames, "steps_applied": _applied, "input_events": _events,
 		"assertions_declared": _assertions.size(), "steps_failed": _failed,
 		"steps_declared": _steps.size(), "assertions": _results,
 		"assertions_never_reached": unfired, "passed": passed,
@@ -92,7 +100,7 @@ func _apply_steps(frame: int) -> void:
 			"press", "tap":
 				_send_action(action_name, true, float(step.get("strength", 1.0)))
 				if kind == "tap":
-					_send_action(action_name, false, 0.0)
+					_releases.append(action_name)
 			"release":
 				_send_action(action_name, false, 0.0)
 			"call":
@@ -108,12 +116,20 @@ func _apply_steps(frame: int) -> void:
 		_applied += 1
 
 
+func _release_taps() -> void:
+	for action in _releases:
+		_send_action(action, false, 0.0)
+	_releases.clear()
+
+
 func _send_action(action_name: StringName, pressed: bool, strength: float) -> void:
 	var event := InputEventAction.new()
 	event.action = action_name
 	event.pressed = pressed
 	event.strength = strength
 	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+	_events += 1
 
 
 func _find(path: String) -> Node:
