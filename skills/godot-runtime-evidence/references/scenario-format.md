@@ -20,7 +20,12 @@ static validation: `tools/godot_runtime.py`.
 }
 ```
 
-- `frames` counts physics frames; steps and assertions fire after that frame's physics tick.
+- `frames` is an integer from 1 to 36000. Each step needs an integer `frame` and each check an integer
+  `at_frame` from zero through `frames - 1`. At the physics signal, steps run before checks and before
+  the scene processes that tick. Check gameplay consequences on a later tick.
+- Each check specifies exactly one of `input_action`, boolean `exists` or `property` with a `value`.
+  Use separate records for multiple checks. Operators are ==, !=, <, <=, >, >= and approx (nonnegative tolerance).
+- A call needs a method and optional array of arguments. Input steps need a name and optional strength in [0,1].
 - `action`: `press`, `release`, `tap` (press then release in one frame) send an InputEventAction for an
   existing InputMap action. An unknown action is logged as an error and the run fails.
 - `node` is relative to the scene root; `.` is the root. `property` accepts sub-paths such as `position:y`.
@@ -33,7 +38,8 @@ static validation: `tools/godot_runtime.py`.
   of game time only if the project keeps that setting. Read `physics/common/physics_ticks_per_second`.
 
 Result marker: `TOOLS_C_GODOT_SCENARIO {json}` with every assertion's expected and actual value,
-`steps_applied` versus `steps_declared`, and `passed`. Exit code 1 when anything failed.
+`steps_applied` versus `steps_declared`, zero-based source index `id`, `assertions_declared`, `steps_failed` and `passed`. Each ID must
+occur exactly once and pass. The reported counts must match the input. Exit code 1 when anything failed.
 
 A scenario drives actions through the InputMap. It does not click UI controls and does not
 exercise raw key handling that bypasses InputMap; say so when the claim covers them.

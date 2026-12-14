@@ -79,13 +79,22 @@ def evaluate(returncode, output, marker):
     return ok, errors
 
 
-def probe(command, marker, log, timeout=120):
+def probe(command, marker, log, timeout=120, scenario=None):
     try:
         result = subprocess.run(command, capture_output=True, text=True, encoding="utf-8",
                                 errors="replace", timeout=timeout,
                                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         output = result.stdout + "\n" + result.stderr
         ok, errors = evaluate(result.returncode, output, marker)
+        if scenario is not None:
+            markers = [line[len(marker):] for line in output.splitlines() if line.startswith(marker)]
+            try:
+                report = json.loads(markers[0]) if len(markers) == 1 else None
+            except (ValueError, RecursionError):
+                report = None
+            if not godot_runtime.complete(report, len(scenario["assertions"]), len(scenario.get("steps", []))):
+                errors.append("Scenario marker invalid, incomplete or failed")
+                ok = False
         log.parent.mkdir(parents=True, exist_ok=True)
         log.write_text(output, encoding="utf-8")
         return dict(status="PASS" if ok else "FAIL", command=command, exit_code=result.returncode,
@@ -115,6 +124,8 @@ def main():
     root = args.project.resolve()
     rows = []
     try:
+        if args.scenario:
+            scenario_path, scenario = godot_runtime.validate_scenario(root, args.scenario)
         assets = [str(existing(root, path)) for path in args.asset]
         godot, godot_source = resolve_engine("godot", args.godot)
         blender, blender_source = resolve_engine("blender", args.blender)
@@ -133,14 +144,13 @@ def main():
             elif args.parse_gate:
                 rows.append(dict(level="L2", status="SKIP", reason="Import failed; parse gate not run"))
             if args.scenario and imported:
-                scenario_path, _ = godot_runtime.validate_scenario(root, args.scenario)
                 capture_dir = (args.logs / "godot-capture") if args.capture else None
                 if capture_dir is not None:
                     shutil.rmtree(capture_dir, ignore_errors=True)
                 rows.append(dict(level="L3", engine="godot", **identity,
                                  scope="scripted scenario; proves only its own assertions", **probe(
                     godot_runtime.scenario_command(godot, root, scenario_path.resolve(), capture_dir, args.fps),
-                    "TOOLS_C_GODOT_SCENARIO ", args.logs / "godot-scenario.log", timeout=300)))
+                    "TOOLS_C_GODOT_SCENARIO ", args.logs / "godot-scenario.log", timeout=300, scenario=scenario)))
                 if capture_dir is not None and rows[-1]["status"] == "PASS":
                     summary = godot_runtime.capture_summary(capture_dir)
                     if summary["frames"] == 0:
@@ -174,7 +184,7 @@ def main():
         if not any(row["level"] == "L4" for row in rows):
             rows.append(dict(level="L4", status="SKIP", reason="No capture requested; visual and input-feel acceptance need reviewed frames or a human"))
     except (Violation, OSError, subprocess.TimeoutExpired) as exc:
-        rows.append(dict(level="L2", status="FAIL", reason=str(exc)))
+        rows.append(dict(level="L2", status="FAIL", code=getattr(exc, "code", "E_ENGINE"), reason=str(exc)))
     print(json.dumps(rows, ensure_ascii=False, indent=2))
     return int(any(row["status"] == "FAIL" for row in rows))
 

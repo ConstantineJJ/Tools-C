@@ -5,6 +5,7 @@ engine themselves; engine_check.probe() does, so every run shares one log/marker
 """
 import hashlib
 import json
+import math
 from pathlib import Path
 
 from check import ROOT, Violation, existing
@@ -26,22 +27,82 @@ def validate_scenario(root, scenario):
         raise Violation("E_PATH", f"Scenario file missing: {path}")
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as exc:
+    except (ValueError, RecursionError) as exc:
         raise Violation("E_SCENARIO", f"Scenario is not valid JSON: {exc}")
     if not isinstance(data, dict) or not str(data.get("scene", "")).startswith("res://"):
         raise Violation("E_SCENARIO", "Scenario needs a res:// scene")
-    if int(data.get("frames", 0)) < 1:
-        raise Violation("E_SCENARIO", "Scenario needs frames >= 1")
-    assertions = data.get("assertions", [])
-    if not assertions:
-        raise Violation("E_SCENARIO", "Scenario has no assertions; it would prove only that the scene loads")
-    for item in assertions:
-        unknown = set(item) - SCENARIO_ASSERT_KEYS
-        if unknown:
-            raise Violation("E_SCENARIO", f"Unknown assertion keys {sorted(unknown)}")
-        if int(item.get("at_frame", 0)) >= int(data["frames"]):
-            raise Violation("E_SCENARIO", f"Assertion at_frame {item.get('at_frame')} is never reached")
+    frames = data.get("frames")
+    steps = data.get("steps", [])
+    assertions = data.get("assertions")
+    _check(type(frames) is int and 1 <= frames <= 36000, "frames must be an integer in 1..36000")
+    _check(isinstance(steps, list), "steps must be a list")
+    _check(isinstance(assertions, list) and assertions, "Expected a non-empty assertions list")
+    for group, items, key in (("steps", steps, "frame"), ("assertions", assertions, "at_frame")):
+        for index, item in enumerate(items):
+            label = f"{group}[{index}]"
+            _check(isinstance(item, dict), f"{label} must be an object")
+            frame = item.get(key)
+            _check(type(frame) is int and 0 <= frame < frames, f"{label}.{key} outside [0, {frames})")
+            _check(_name(item.get("node", ".")), f"{label}: invalid node")
+            if group == "steps":
+                _step(item, label)
+            else:
+                _assertion(item, label)
     return path, data
+
+
+def _check(condition, message):
+    if not condition:
+        raise Violation("E_SCENARIO", message)
+
+
+def _name(value):
+    return isinstance(value, str) and value.strip()
+
+
+def _number(value):
+    return type(value) is int or (type(value) is float and math.isfinite(value))
+
+
+def _step(item, label):
+    unknown = set(item) - {"frame", "action", "name", "strength", "node", "method", "args"}
+    _check(not unknown, f"{label}: unknown keys {sorted(unknown)}")
+    action = item.get("action")
+    _check(action in ("press", "release", "tap", "call"), f"{label}: invalid action")
+    field = "method" if action == "call" else "name"
+    _check(_name(item.get(field)), f"{label}: missing {field}")
+    _check(isinstance(item.get("args", []), list), f"{label}: args must be a list")
+    strength = item.get("strength", 1)
+    _check(_number(strength) and 0 <= strength <= 1, f"{label}: invalid strength")
+
+
+def _assertion(item, label):
+    unknown = set(item) - SCENARIO_ASSERT_KEYS
+    _check(not unknown, f"{label}: unknown keys {sorted(unknown)}")
+    kinds = item.keys() & {"input_action", "exists", "property"}
+    _check(len(kinds) == 1, f"{label}: use exactly one assertion type, split mixed checks into two records")
+    kind = next(iter(kinds))
+    _check(type(item[kind]) is bool if kind == "exists" else _name(item[kind]), f"{label}: invalid {kind}")
+    _check(kind != "property" or "value" in item, f"{label}: property requires value")
+    _check(item.get("op", "==") in ("==", "!=", "<", "<=", ">", ">=", "approx"), f"{label}: invalid op")
+    tolerance = item.get("tolerance", 0)
+    _check(_number(tolerance) and tolerance >= 0, f"{label}: invalid tolerance")
+
+
+def complete(report, count, steps):
+    """Match the marker against the submitted scenario, including out-of-order checks."""
+    if not isinstance(report, dict) or report.get("passed") is not True:
+        return False
+    rows = report.get("assertions")
+    if not isinstance(rows, list) or len(rows) != count or count < 1:
+        return False
+    for field, expected in (("assertions_declared", count), ("steps_declared", steps), ("steps_applied", steps)):
+        if type(report.get(field)) is not int or report[field] != expected:
+            return False
+    return (report.get("steps_failed") == [] and report.get("assertions_never_reached", 0) == 0
+            and all(isinstance(row, dict) and row.get("passed") is True
+                    and type(row.get("id")) is int for row in rows)
+            and {row["id"] for row in rows} == set(range(count)))
 
 
 def scenario_command(godot, root, scenario_path, capture_dir=None, fps=30):
