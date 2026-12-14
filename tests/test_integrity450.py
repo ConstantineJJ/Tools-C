@@ -53,3 +53,16 @@ class IntegrityTests(unittest.TestCase):
             self.assertEqual([p for p, h in before["documents"].items() if h != after["documents"][p]], [path])
             self.assertEqual(sum(p.endswith("/SKILL.md") for p in before["documents"]), 34)
             self.assertIn("tools/mcp_runtime.py", before["router_sha256"])
+
+    def test_invalid_png(self):
+        with tempfile.TemporaryDirectory() as work:
+            image = Path(work) / "fake.png"
+            image.write_bytes(b"plain text")
+            item = dict(path=image.name, sha256=hashlib.sha256(image.read_bytes()).hexdigest())
+            with self.assertRaises(ValueError):
+                qa_gate.verify_artifact(item, "capture", work)
+            from test_qa_freshness import png
+            image.write_bytes(png())
+            item["sha256"] = hashlib.sha256(image.read_bytes()).hexdigest()
+            with self.assertRaisesRegex(ValueError, "resolution"):
+                qa_gate.verify_artifact(item, "capture", work, resolution=[512, 512])

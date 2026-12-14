@@ -14,11 +14,11 @@ import qa_freshness as freshness
 import qa_gate as qa
 
 
-def png(rgba=b'\xff\0\0\xff'):
+def png(rgba=b'\xff\0\0\xff', size=1):
     def chunk(name, body):
         return struct.pack('>I', len(body)) + name + body + struct.pack('>I', zlib.crc32(name + body) & 0xffffffff)
-    return (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', 1,1,8,6,0,0,0))
-            + chunk(b'IDAT', zlib.compress(b'\0'+rgba)) + chunk(b'IEND', b''))
+    return (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', size,size,8,6,0,0,0))
+            + chunk(b'IDAT', zlib.compress((b'\0'+rgba*size)*size)) + chunk(b'IEND', b''))
 
 
 def artifact(root, name, data):

@@ -54,7 +54,7 @@ def nonempty(value):
     return isinstance(value, str) and bool(value.strip())
 
 
-def verify_artifact(value, label, root=None, *, png_only=True):
+def verify_artifact(value, label, root=None, *, png_only=True, resolution=None):
     exact(value, ("path", "sha256"), label)
     name = value["path"]
     require(nonempty(name) and "\\" not in name and ":" not in name
@@ -70,6 +70,12 @@ def verify_artifact(value, label, root=None, *, png_only=True):
         require(dest.is_relative_to(base) and dest.is_file(), label + ": missing/escaped evidence")
         require(hashlib.sha256(dest.read_bytes()).hexdigest() == value["sha256"],
                 label + ": hash mismatch")
+        if png_only:
+            from qa_freshness import png_integrity
+            dimensions = png_integrity(dest)
+            if resolution is not None:
+                require([dimensions["width"], dimensions["height"]] == resolution,
+                        label + ": PNG resolution differs from capture setup")
 
 
 def review(row, label, evidence_ids, root=None):
@@ -449,7 +455,7 @@ def validate(packet, *, root=None, stage="FINAL", mode="STANDARD"):
         require(item["status"] in STATUSES and nonempty(item["observations"])
                 and isinstance(item["reviewer"], str), "invalid capture review")
         if item["status"] != "SKIP":
-            verify_artifact(item["image"], item["id"], root)
+            verify_artifact(item["image"], item["id"], root, resolution=item["setup"]["resolution"])
         else:
             require(item["image"] is None, "SKIP cannot imply captured image")
         if item["status"] in ("PASS", "FAIL", "WARN"):
@@ -487,7 +493,7 @@ def validate(packet, *, root=None, stage="FINAL", mode="STANDARD"):
         require(item["status"] in STATUSES and isinstance(item["reviewer"], str)
                 and nonempty(item["observations"]), "invalid closeup review")
         if item["status"] != "SKIP":
-            verify_artifact(item["image"], item["id"], root)
+            verify_artifact(item["image"], item["id"], root, resolution=item["setup"]["resolution"])
         else:
             require(item["image"] is None, "SKIP closeup cannot claim image")
         if item["status"] in ("PASS", "FAIL", "WARN"):
@@ -632,9 +638,10 @@ def validate(packet, *, root=None, stage="FINAL", mode="STANDARD"):
             result["gate"] = "OPEN"
     # Keep legacy declaration-only gate/exit semantics, but never advertise
     # acceptance readiness when artifact bytes have not been checked.
-    result['file_verification'] = 'PASS' if root is not None else 'NOT_RUN'
-    result['acceptance_gate'] = result['gate'] if root is not None or result['gate'] == 'FAIL' else 'OPEN'
-    if root is None:
+    verified_png = any(x["status"] != "SKIP" for x in (*captures.values(), *closeups.values()))
+    result['file_verification'] = 'NOT_RUN' if root is None else ('PASS' if verified_png else 'HASH_ONLY')
+    result['acceptance_gate'] = result['gate'] if result['file_verification'] == 'PASS' or result['gate'] == 'FAIL' else 'OPEN'
+    if result['file_verification'] != 'PASS':
         result['next_action'] = 'VERIFY_FILES'
     elif result['gate'] != 'PASS':
         result['next_action'] = 'RESOLVE_GATE'

@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from test_qa_gate import fixture
+from test_qa_gate import fixture, FRAME
 import qa_gate as qa
 import mcp_runtime as runtime
 import read_blender_skill as reader
@@ -111,7 +111,7 @@ class FlowTest(unittest.TestCase):
             for capture in packet['captures']:
                 path = root / capture['image']['path']
                 path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_bytes(b'sample reviewed frame')
+                path.write_bytes(FRAME)
             result = qa.validate(packet, root=root)
             self.assertEqual(result['acceptance_gate'], 'PASS')
             self.assertEqual(result['file_verification'], 'PASS')

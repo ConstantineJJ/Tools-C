@@ -20,7 +20,7 @@ def fixture(root, *, mode='SELF_REVIEW', asset_type='CHARACTER'):
     packet['protected_zones'] = [dict(id='legs', **check('legs'))]
     packet['user_flags'] = []
     for image in packet['captures']:
-        image['image'] = artifact(root,image['image']['path'],png())
+        image['image'] = artifact(root,image['image']['path'],png(size=512))
     pass0 = contract_fixture()
     source = artifact(root,'source.png',png())
     predecessor = copy.deepcopy(pass0)
@@ -91,7 +91,7 @@ class DualReviewTest(unittest.TestCase):
         previous['dual_verification']['checkpoint']=dict(artifact=None,issues=[],accepted={},protected=['legs'],failed_methods=[],gates={})
         previous['dual_verification']['corrections']=[]
         for image in previous['captures']:
-            image['image']=artifact(self.root,'previous/'+image['id']+'.png',png(b'\0\0\xff\xff'))
+            image['image']=artifact(self.root,'previous/'+image['id']+'.png',png(b'\0\0\xff\xff', size=512))
         attach_review(previous,self.root)
         review=previous['dual_verification']['artistic']
         review.update(preserve=list(accepted),leave_as_is=[])
@@ -107,7 +107,7 @@ class DualReviewTest(unittest.TestCase):
         ids=[]
         for i in range(1,len(outcomes)+1):
             image=copy.deepcopy(self.packet['captures'][0]);image.pop('view')
-            image.update(id='pass-'+str(i),region='hair',image=artifact(self.root,'pass-'+str(i)+'.png',png(bytes([i,0,0,255]))))
+            image.update(id='pass-'+str(i),region='hair',image=artifact(self.root,'pass-'+str(i)+'.png',png(bytes([i,0,0,255]), size=512)))
             self.packet['closeups'].append(image);ids.append(image['id'])
             self.dual['freshness']['captures'].append(dict(id=image['id'],capture_series='QA-1',captured_at='2026-10-08T10:00:00Z',state='r12',dependencies={'hair':[]}))
         self.dual['corrections'] = [dict(**{'pass':i},method=(methods or ['same']*len(outcomes))[i-1],
