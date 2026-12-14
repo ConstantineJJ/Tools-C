@@ -511,7 +511,12 @@ def context(root, task, max_chars=60000, known_documents=None, requested_documen
     """
     requested=route_task(task, root=root)
     if not requested:
-        return dict(ok=False, task=task, skills=[], documents=[], missing_documents=[],
+        from skill_catalog import search
+        matches = search(root, task, max_results=3).get("results", [])
+        candidates = [dict(name=r["name"], reason=r["description"], matched_in=r["matched_in"]) for r in matches]
+        question = ("Какой результат нужен и к какому объекту применить изменения?"
+                    if re.search("[а-яё]", task.lower()) else "Which object and outcome should the task target?")
+        return dict(ok=False, task=task, candidates=candidates, clarify=question, skills=[], documents=[], missing_documents=[],
                     conditional_documents=[], receipts={}, skill_usage=[],
                     routing=dict(owners=[], procedures=[], limits='No supported task intent; clarify the operation'),
                     error='No supported task intent; no procedure loaded')

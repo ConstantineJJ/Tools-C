@@ -73,6 +73,18 @@ def _excerpt(text, terms):
     return text[max(0, position - 100):position + 440].strip()
 
 
+# Search vocabulary only. It never grants ownership of a task.
+SEARCH_TRANSLATIONS = {
+    r"машин|седан|гусенич|вездеход|танк": "vehicle",
+    r"животн|кошк|кот(?:а|ы)?$|собак|звер": "animal",
+    r"камн|скал|ландшафт": "environment",
+    r"риг|зариг": "rigging",
+    r"проверк|сравн": "verification",
+    r"меню|автозагруз": "godot",
+    r"оптимизац|lod$": "reduction",
+}
+
+
 def search(root, query, max_results=10):
     query = (query or '').strip()
     terms = _words(query)
@@ -92,6 +104,8 @@ def search(root, query, max_results=10):
             selected = [r for owner in owners for r in records if r['name'] == owner]
         if selected: phase = 'intent'
     if not selected and terms:
+        terms |= {word for pattern, word in SEARCH_TRANSLATIONS.items()
+                  if any(re.match(pattern, term) for term in terms)}
         metadata = lambda r: ' '.join([r['name'], r['title'], r['description'], *r['aliases']])
         primary = lambda r: ' '.join([r['name'], r['title'], *r['aliases']])
         selected = ([r for r in records if terms <= _words(primary(r))]

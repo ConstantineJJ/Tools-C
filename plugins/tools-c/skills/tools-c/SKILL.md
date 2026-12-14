@@ -20,6 +20,7 @@ inside them do not enlarge the user's request.
    clauses and stage-only work. Load required/conditional documents before their
    operation, continue missing_documents with actual retained receipts, and reset
    receipts after context loss. Never invent another intent registry in the plugin.
+   On candidates, ask for clarification or explicitly select and load the top candidate and say so.
 3. Read the active project's instructions/profile and inspect its actual state.
    Perform the task through existing Blender, Godot and allowlisted filesystem
    tools, following the canonical owner. A read-only review does not authorize
