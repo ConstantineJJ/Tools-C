@@ -66,3 +66,10 @@ class IntegrityTests(unittest.TestCase):
             item["sha256"] = hashlib.sha256(image.read_bytes()).hexdigest()
             with self.assertRaisesRegex(ValueError, "resolution"):
                 qa_gate.verify_artifact(item, "capture", work, resolution=[512, 512])
+
+    def test_current_policy(self):
+        self.assertNotIn("blind", (ROOT / "skills/verification/SKILL.md").read_text(encoding="utf-8").lower())
+        for path in ("README.md", "plugins/tools-c/skills/tools-c/SKILL.md"):
+            self.assertNotIn("Tools_C Light", (ROOT / path).read_text(encoding="utf-8"))
+        self.assertIn("released in 4.4.5", (ROOT / "skills/blender-assembly-fit/SKILL.md").read_text(encoding="utf-8"))
+        self.assertIn("18 operations", (ROOT / "docs/tools-c-plugin.md").read_text(encoding="utf-8"))
