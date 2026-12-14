@@ -1,5 +1,9 @@
 """Explicit bounded engine probes. L1 never launches an engine implicitly."""
 import argparse
+from datetime import datetime, timezone
+from functools import partial
+import hashlib
+import tempfile
 import json
 import os
 from pathlib import Path
@@ -50,7 +54,9 @@ def resolve_engine(engine, requested):
         candidates = []
         for path in windows_blender_candidates():
             info = engine_identity(engine, path, "Windows installed applications")
-            version = tuple(map(int, re.match(r"\d+(?:\.\d+)+", info["version"])[0].split('.')))
+            match = re.match(r"\d+(?:\.\d+)+", info["version"])
+            require(match is not None, f"Invalid Blender version: {info['version']}", "E_ENGINE")
+            version = tuple(map(int, match[0].split(".")))
             candidates.append((version, path))
         if candidates:
             return max(candidates, key=lambda item: item[0])[1], "newest reported version: Windows installed applications"
@@ -79,13 +85,30 @@ def evaluate(returncode, output, marker):
     return ok, errors
 
 
-def probe(command, marker, log, timeout=120, scenario=None):
+def _run_dir(parent, command):
+    parent.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
+    digest = hashlib.sha256(json.dumps(command).encode()).hexdigest()[:10]
+    return Path(tempfile.mkdtemp(prefix=f"{stamp}-{digest}-", dir=parent))
+
+
+def probe(command, marker, log, timeout=120, scenario=None, accept=(), reason=""):
+    log = _run_dir(log.parent, command) / log.name
     try:
         result = subprocess.run(command, capture_output=True, text=True, encoding="utf-8",
                                 errors="replace", timeout=timeout,
                                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         output = result.stdout + "\n" + result.stderr
-        ok, errors = evaluate(result.returncode, output, marker)
+        _, lines = evaluate(result.returncode, output, marker)
+        accepted, errors = [], []
+        for line in lines:
+            pattern = next((rx for rx in accept if reason and line.lstrip().startswith("ERROR:")
+                            and rx.search(line)), None)
+            if pattern is None:
+                errors.append(line)
+            else:
+                accepted.append(dict(line=line, pattern=pattern.pattern, reason=reason))
+        ok = result.returncode == 0 and marker in output and not errors
         if scenario is not None:
             markers = [line[len(marker):] for line in output.splitlines() if line.startswith(marker)]
             try:
@@ -95,19 +118,32 @@ def probe(command, marker, log, timeout=120, scenario=None):
             if not godot_runtime.complete(report, len(scenario["assertions"]), len(scenario.get("steps", []))):
                 errors.append("Scenario marker invalid, incomplete or failed")
                 ok = False
-        log.parent.mkdir(parents=True, exist_ok=True)
-        log.write_text(output, encoding="utf-8")
+        raw = output.encode("utf-8")
+        log.write_bytes(raw)
         return dict(status="PASS" if ok else "FAIL", command=command, exit_code=result.returncode,
-                    log=str(log), errors=errors[:20],
+                    log=str(log), log_sha256=hashlib.sha256(raw).hexdigest(), errors=errors[:20],
+                    accepted_errors=accepted, accepted_error_count=len(accepted),
                     evidence=[line for line in output.splitlines() if marker in line])
-    except subprocess.TimeoutExpired:
-        return dict(status="FAIL", reason=f"Probe exceeded {timeout}s; child terminated")
-    except OSError as exc:
-        return dict(status="FAIL", reason=str(exc))
+    except (subprocess.TimeoutExpired, OSError) as exc:
+        message = str(exc)
+        raw = message.encode("utf-8")
+        if isinstance(exc, subprocess.TimeoutExpired):
+            raw += b"\\n" + (exc.stdout or b"") + b"\\n" + (exc.stderr or b"")
+        log.write_bytes(raw)
+        return dict(status="FAIL", reason=message, command=command, exit_code=None,
+                    log=str(log), log_sha256=hashlib.sha256(raw).hexdigest())
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+class Parser(argparse.ArgumentParser):
+    def error(self, message):
+        raise Violation("E_ARGS", message)
+
+
+def _main():
+    parser = Parser(description=__doc__)
+    parser.add_argument("--require-l3", action="store_true")
+    parser.add_argument("--accept-error", action="append", default=[], metavar="REGEX")
+    parser.add_argument("--accept-reason", default="")
     parser.add_argument("--project", required=True, type=Path)
     parser.add_argument("--godot", nargs="?", const="auto", help="Executable or auto; opt in to headless import")
     parser.add_argument("--blender", nargs="?", const="auto", help="Executable or auto; opt in to factory background probe")
@@ -121,6 +157,15 @@ def main():
     parser.add_argument("--fps", type=int, default=30, help="Fixed fps for capture")
     parser.add_argument("--logs", type=Path, default=ROOT / ".local/engine")
     args = parser.parse_args()
+    require(not (args.scenario and args.runtime_scene), "Choose --scenario or --runtime-scene", "E_ARGS")
+    require(not args.capture or args.scenario, "--capture needs --scenario", "E_ARGS")
+    require(not args.accept_error or args.accept_reason.strip(), "--accept-error needs --accept-reason", "E_ARGS")
+    require(all(rx.strip() for rx in args.accept_error), "Empty error pattern", "E_ARGS")
+    try:
+        accepted = [re.compile(rx) for rx in args.accept_error]
+    except re.error as exc:
+        raise Violation("E_ARGS", str(exc)) from exc
+    run_godot = partial(probe, accept=accepted, reason=args.accept_reason)
     root = args.project.resolve()
     rows = []
     try:
@@ -132,23 +177,22 @@ def main():
         if godot:
             identity = engine_identity("godot", godot, godot_source)
             existing(root, "project.godot")
-            row = probe([str(godot), "--headless", "--path", str(root), "--editor", "--import"],
+            row = run_godot([str(godot), "--headless", "--path", str(root), "--editor", "--import"],
                         "Godot Engine v", args.logs / "godot-import.log")
             rows.append(dict(level="L2", engine="godot", **identity, **row))
             imported = row["status"] == "PASS"
             if args.parse_gate and imported:
                 rows.append(dict(level="L2", engine="godot", **identity,
                                  scope="whole-project load gate; shaders, C# and behavior unchecked",
-                                 **probe(godot_runtime.parse_gate_command(godot, root, args.skip, args.include_imported),
+                                 **run_godot(godot_runtime.parse_gate_command(godot, root, args.skip, args.include_imported),
                                          "TOOLS_C_GODOT_PARSE_GATE ", args.logs / "godot-parse-gate.log")))
+                imported = rows[-1]["status"] == "PASS"
             elif args.parse_gate:
                 rows.append(dict(level="L2", status="SKIP", reason="Import failed; parse gate not run"))
             if args.scenario and imported:
-                capture_dir = (args.logs / "godot-capture") if args.capture else None
-                if capture_dir is not None:
-                    shutil.rmtree(capture_dir, ignore_errors=True)
+                capture_dir = _run_dir(args.logs, ["capture", str(scenario_path)]) if args.capture else None
                 rows.append(dict(level="L3", engine="godot", **identity,
-                                 scope="scripted scenario; proves only its own assertions", **probe(
+                                 scope="scripted scenario; proves only its own assertions", **run_godot(
                     godot_runtime.scenario_command(godot, root, scenario_path.resolve(), capture_dir, args.fps),
                     "TOOLS_C_GODOT_SCENARIO ", args.logs / "godot-scenario.log", timeout=300, scenario=scenario)))
                 if capture_dir is not None and rows[-1]["status"] == "PASS":
@@ -164,12 +208,12 @@ def main():
                 if not args.runtime_scene.startswith("res://"):
                     raise Violation("E_PATH", "Runtime scene must use res://")
                 existing(root, args.runtime_scene[6:])
-                rows.append(dict(level="L3", engine="godot", **identity, scope="scene-load smoke only", **probe(
+                rows.append(dict(level="L3", engine="godot", **identity, scope="scene-load smoke only", **run_godot(
                     [str(godot), "--headless", "--path", str(root), "--script",
                      str(ROOT / "tools/probes/godot_load.gd"), "--", args.runtime_scene],
                     "TOOLS_C_GODOT_RUNTIME ", args.logs / "godot-runtime.log")))
             else:
-                rows.append(dict(level="L3", status="SKIP", reason="No runtime scene or scenario requested, or import failed"))
+                rows.append(dict(level="L3", status="SKIP", reason="No runtime scene or scenario requested, or a prerequisite failed"))
         else:
             rows += [dict(level="L2", engine="godot", status="SKIP", reason=godot_source),
                      dict(level="L3", status="SKIP", reason=godot_source)]
@@ -185,8 +229,18 @@ def main():
             rows.append(dict(level="L4", status="SKIP", reason="No capture requested; visual and input-feel acceptance need reviewed frames or a human"))
     except (Violation, OSError, subprocess.TimeoutExpired) as exc:
         rows.append(dict(level="L2", status="FAIL", code=getattr(exc, "code", "E_ENGINE"), reason=str(exc)))
+    if args.require_l3 and not any(r["level"] == "L3" and r["status"] in ("PASS", "FAIL") for r in rows):
+        rows.append(dict(level="L3", status="FAIL", reason="Required L3 did not run"))
     print(json.dumps(rows, ensure_ascii=False, indent=2))
     return int(any(row["status"] == "FAIL" for row in rows))
+
+
+def main():
+    try:
+        return _main()
+    except (Violation, OSError, ValueError, RuntimeError, OverflowError, subprocess.SubprocessError) as exc:
+        print(json.dumps([dict(level="L2", status="FAIL", code=getattr(exc, "code", "E_ENGINE"), reason=str(exc))]))
+        return 1
 
 
 if __name__ == "__main__":

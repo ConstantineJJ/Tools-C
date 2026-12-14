@@ -25,7 +25,7 @@ class EngineTests(unittest.TestCase):
             (project / "case.json").write_text(json.dumps(data), encoding="utf-8")
             cmd = [sys.executable, "-B", str(ROOT / "tools/engine_check.py"),
                    "--godot", ENGINE, "--project", str(project), "--logs", str(folder / "logs"),
-                   "--parse-gate", "--scenario", "case.json", *flags]
+                   "--parse-gate", "--scenario", "case.json", "--require-l3", *flags]
             proc = subprocess.run(cmd, capture_output=True, encoding="utf-8", timeout=180)
             self.assertEqual(proc.returncode, expected, proc.stdout + proc.stderr)
             rows = json.loads(proc.stdout)
@@ -71,3 +71,9 @@ class EngineTests(unittest.TestCase):
         rows = self.run_case("moved_uid")
         result = json.loads(rows[1]["evidence"][0].split(" ", 1)[1])
         self.assertEqual(result["stale_paths"][0]["resolved"], "res://after.gd")
+
+    def test_accepted_error(self):
+        rows = self.run_case("known_error", expected=1)
+        self.assertTrue(any("KNOWN" in str(row.get("errors")) for row in rows))
+        rows = self.run_case("known_error", flags=["--accept-error", "^ERROR: KNOWN$", "--accept-reason", "fixture"])
+        self.assertEqual(sum(r.get("accepted_error_count", 0) for r in rows), 1)
