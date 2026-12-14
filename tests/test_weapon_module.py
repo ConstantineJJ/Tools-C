@@ -49,6 +49,18 @@ class WeaponModuleTests(unittest.TestCase):
         path.write_bytes(data)
         return path
 
+    def test_scene_graph_validation(self):
+        nodes = module_nodes()
+        nodes[1]["children"] = [0]
+        with self.assertRaisesRegex(ValueError, "cycle"):
+            wm.check_glb(interface(), self.write(glb(nodes)))
+        nodes[1].pop("children")
+        nodes[1]["skin"] = 0
+        report = wm.check_glb(wm.validate_interface(interface()), self.write(glb(nodes)))
+        self.assertIn("approximate", report["bounds_note"])
+        with self.assertRaises(ValueError):
+            wm.check_glb(interface(), self.write(glb(nodes) + b"x"))
+
     def test_interface_is_strict(self):
         self.assertEqual(wm.validate_interface(interface())['forward_axis'], '-X')
         for bad in (interface(extra=1), interface(forward_axis='X'), interface(schema_version=2),
