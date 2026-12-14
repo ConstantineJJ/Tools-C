@@ -72,9 +72,10 @@ class MaskComparisonTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory)
             rows=[[(255,255,255,255) if on else (0,0,0,0) for on in row] for row in square()]
+            rows = [[pixel for pixel in row for _ in range(8)] for row in rows for _ in range(8)]
             vision.write_png(root/'mask.png',rows)
             setup={'projection':'ORTHO','camera_matrix':[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],
-                   'resolution':[10,8],'ortho_scale':4,'lens':50,'shift':[0,0],
+                   'resolution':[80,64],'ortho_scale':4,'lens':50,'shift':[0,0],
                    'sensor':[36,24,'AUTO'],'pixel_aspect':[1,1],'frame':1}
             def artifact(name):return dict(path=name,sha256=hashlib.sha256((root/name).read_bytes()).hexdigest())
             (root/'capture.json').write_text(json.dumps(dict(setup,channel='silhouette',sha256=artifact('mask.png')['sha256'])))
@@ -96,12 +97,14 @@ class MaskComparisonTest(unittest.TestCase):
             from test_qa_gate import fixture
             import qa_gate
             receipt=fixture(profile='ASSET_FINAL',changed=False)
-            for image in receipt['captures']:image['image']=artifact('mask.png')
+            for image in receipt['captures']:
+                image['setup']['resolution'] = setup['resolution']
+                image['image'] = artifact('mask.png')
             check=receipt['checks']['reference_proportions']
             check['comparison']=artifact('result/comparison.json')
             self.assertEqual(qa_gate.validate(receipt,root=root)['gate'],'PASS')
             wrong=copy.deepcopy(receipt)
-            vision.write_png(root/'other.png',[[(0,0,0,255)]*10]*8)
+            vision.write_png(root/'other.png',[[(0,0,0,255)]*80]*64)
             for image in wrong['captures']:image['image']=artifact('other.png')
             with self.assertRaisesRegex(ValueError,'bound'):qa_gate.validate(wrong,root=root)
             with self.assertRaises(ValueError):vision.compare_job(path,root.parent/'escape')
