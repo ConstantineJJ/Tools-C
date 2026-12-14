@@ -10,7 +10,7 @@ documentation; the engine you run is the final judge, so re-run `--parse-gate` a
 - `[ext_resource type=... uid=... path=... id="..."]` for files, `[sub_resource type=... id="..."]` for
   embedded resources. A node refers to them as `ExtResource("id")` / `SubResource("id")`. Keep existing ids;
   pick a new unique id for an addition. Keep `path` and `uid` consistent; the engine may resolve by
-  uid, so a stale path can hide a broken reference until the file moves.
+  uid. Check the parse report for stale_paths and update the fallback path. A missing target fails the gate.
 - Exactly one root `[node name=... type=...]` without `parent`. Children use `parent="."` or a path
   relative to the root. A wrong `parent` path breaks scene loading; the parse gate and the scenario will show it.
 - Properties equal to the class default are not stored. Do not add them to "make it explicit".

@@ -69,6 +69,6 @@ imported asset, route that to godot-asset-integration instead of faking it with 
 - Symptom: a gameplay change works in the editor but breaks another instance or a fresh spawn.
 - Cause: a shared Resource or scene-level override was edited as if it were local, or code assumed a node path.
 - Rule: find the owner of the value, test a second instance and a freshly instantiated copy.
-- Automated check: a `--scenario` that instantiates twice and asserts both; whole-project `--parse-gate`.
+- Automated check: one `--scenario` loading a test scene containing two instances with separate checks for each; whole-project `--parse-gate`.
 - Verification: change one instance, assert the other keeps its value.
 - Added from / context: Godot skills pass 2026-11.

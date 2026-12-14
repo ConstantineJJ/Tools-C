@@ -22,16 +22,16 @@ Use the engine executable and version the project declares; never infer them fro
 | Claim | Check | Level | Not proven |
 | --- | --- | --- | --- |
 | Project imports | `engine_check --godot` | L2 | any script outside the import path |
-| No file in the project is broken, including unused ones | `--parse-gate` | L2 | shaders, C#, GDExtension, behavior |
+| Supported resources and scripts load, including unused ones | `--parse-gate` | L2 | shaders, C#, GDExtension, behavior |
 | A scene loads and ticks | `--runtime-scene` | L3 smoke | input, gameplay, visuals |
-| Input causes the stated state change | `--scenario` with assertions | L3 | feel, timing quality, visuals |
+| Input causes the stated state change | `--scenario` with complete assertion IDs and step counts, `--require-l3` in CI | L3 | feel, timing quality, visuals |
 | It looks right | `--scenario --capture`, then reviewed frames | L4 input | acceptance is a reviewer's or user's call |
 | The project's own tests pass | its runner, see [procedures](references/procedures.md) | L3 | what the tests do not assert |
 | The build exports | export preset run | L2 | that the exported build runs correctly |
 
 Run a check that can fail for the claim. A load smoke does not support an input claim.
-`--parse-gate` is the check for "nothing is broken": on Godot 4.7.2 import and the
-scene-load smoke both stay PASS when an unreferenced script has a parse error.
+On 4.7.2 and 4.8 a moved script can load by UID. Check `stale_paths` even on success.
+Use the parse gate to catch orphan scripts that import and scene-load smoke can miss.
 
 ## Workflow
 
@@ -42,7 +42,9 @@ scene-load smoke both stay PASS when an unreferenced script has a parse error.
 3. Write a scenario that asserts the changed behavior and one unchanged neighbor
    (see [scenario format](references/scenario-format.md)). Keep scenario files in the project.
 4. Judge by the log, not the exit code. Godot returns 0 with `SCRIPT ERROR:` / `ERROR:` lines;
-   any such line fails the probe unless the user has accepted a named, pre-existing one.
+   script errors always fail. For a user-accepted pre-existing ERROR line only, repeat
+   `--accept-error REGEX` as needed and provide `--accept-reason TEXT`. Report accepted lines,
+   count, log path and log SHA-256. Never waive a regression or a failed assertion.
 5. For capture, a real renderer and display are required. Read the sampled frames yourself
    with the image reader, state what is visible, and still mark L4 as needing the user when the
    claim is about feel, readability or art direction. Identical frames mean nothing changed.
