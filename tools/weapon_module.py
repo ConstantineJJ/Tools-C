@@ -246,9 +246,14 @@ def _to_blender(p):
     return [p[0], -p[2], p[1]]
 
 
-def check_glb(interface, path, root_name=None):
+def read_gltf(path):
+    """Compatibility entry point for callers that only need the JSON document."""
     from glb_inspect import parse
-    gltf, _ = parse(Path(path).read_bytes())
+    return parse(Path(path).read_bytes())[0]
+
+
+def check_glb(interface, path, root_name=None):
+    gltf = read_gltf(path)
     nodes = gltf.get('nodes', [])
     scene = gltf.get('scenes', [{}])[gltf.get('scene', 0)] if gltf.get('scenes') else {}
     world = {}
