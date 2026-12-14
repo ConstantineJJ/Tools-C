@@ -50,3 +50,11 @@ class RoutingTests(unittest.TestCase):
             if not edge.get("needs_context"):
                 with self.subTest(prompt=edge["prompt"]):
                     self.assertLessEqual(set(edge["expected"]), set(m.route_task(edge["prompt"])))
+
+    def test_negated_clauses(self):
+        for clause in ("не экспортируйте GLB", "не экспортировать GLB", "без GLB", "кроме GLB",
+                       "don't export GLB", "do not export GLB", "skip GLB", "without GLB", "no GLB"):
+            query = m.action_query("Добавь прыжок в Godot, " + clause + " и добавь сигнал")
+            self.assertNotIn("glb", query)
+            self.assertIn("сигнал", query)
+            self.assertEqual(m.route_task(query), ["godot-gameplay-implementation"])

@@ -73,8 +73,8 @@ def action_query(task):
         return '' if preserve and not action else match.group(0)
     task = re.sub(r'[,;]([^,;.\n]*)', trailing_preservation, task)
     return re.sub(
-        r'(?:\b(?:preserve|preserving|keeping|keep(?!\s+(?:sculpting|modeling|working)\b)|without|no|do\s+not)\b|'
-        r'(?:сохрани(?:ть)?|не\s+меняя|без|не\s+(?:делай|используй|меняй|трогай|созда\w*|модел\w*)))'
+        r'(?:\b(?:preserve|preserving|keeping|keep(?!\s+(?:sculpting|modeling|working)\b)|without|no|skip|don[\'’]t|do\s+not)\b|'
+        r'\b(?:сохрани(?:ть)?|не\s+меняя|без|кроме|не\s+(?:\w+(?:й|йте|ть)|созда\w*|модел\w*))\b)'
         r'[^.;\n]*?(?=[.;\n]|\b(?:but|then)\b|\band\s+(?:create|repair|edit|fix|build|rebind|model|sculpt|unwrap|bake|export|review|add|polish|refine|improve|transfer|project|extract|crop)\b|'
         r'\b(?:а|но|затем|потом)\b|\bи\s+(?:созда|сдела|исправ|поправ|перепривяз|развер|запек|экспорт|добав|улучш|перенес|спроецир|выреж)|$)',
         '', task.strip().lower())
