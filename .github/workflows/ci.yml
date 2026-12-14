@@ -21,6 +21,10 @@ jobs:
       - run: python -m pip install PyYAML
       - run: python -B tools/check.py --self
       - run: python -B -m unittest discover -s tests
+        # Default Windows TEMP may use an 8.3 alias while Path.resolve returns the long path.
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
 
   godot:
     strategy:

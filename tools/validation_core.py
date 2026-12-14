@@ -1,5 +1,6 @@
 """Shared L1 schema, path and catalog primitives; no profile/reader orchestration."""
 import hashlib
+import os
 import json
 import math
 from pathlib import Path, PureWindowsPath
@@ -112,6 +113,8 @@ class Report:
 
 def markdown_links(root, path, required_targets=()):
     """Deliberately bounded Markdown subset; no code spans, anchors or web checks."""
+    if os.name == "nt":
+        root, path = root.resolve(), path.resolve()
     text = re.sub(r"(?ms)^(`{3,}|~{3,}).*?^\1[^\n]*$", "", path.read_text(encoding="utf-8-sig"))
     text = re.sub(r"`[^`\n]*`", "", text)
     text = re.sub(r"(?s)<!--.*?-->", "", text)
