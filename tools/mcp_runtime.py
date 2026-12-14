@@ -478,6 +478,10 @@ def context(root, task, max_chars=60000, known_documents=None, requested_documen
         raise ValueError('known_documents must map canonical paths to SHA-256 receipts')
     remaining=max(1,min(int(max_chars),200000))
     loaded=[]; documents={}; owner_documents=[]; conditional={}
+    query = action_query(task)
+    godot_only = (any(o.startswith("godot-") for o in requested)
+                  and all(o == "verification" or o.startswith("godot-") for o in requested)
+                  and not re.search(r"blender|блендер|\bgl[bt]f?\b|\.blend|модел|меш|\b(?:model|mesh)\b", query))
     for name in requested:
         content=render_context(root,name,procedures if name == 'blender-pipeline' else ())
         blocks=_context_documents(content)
@@ -489,6 +493,9 @@ def context(root, task, max_chars=60000, known_documents=None, requested_documen
             defer['docs/blender-evidence.md']='Read the full acquisition recipe before capture/snapshot/export'
             if len(requested) > 2:
                 defer['skills/blender-pipeline/references/techniques/form-development.md']='Read before macro/form construction; domain entrypoints and design locks remain delivered'
+        if godot_only:
+            blocks = [(p, b) for p, b in blocks if not p.startswith(("docs/blender-evidence", "skills/blender-pipeline/"))]
+            defer[DUAL_REVIEW] = "Read for a separate artistic review"
         if name == 'blender-anime-character-modeling':
             chosen = anime_profiles(action_query(task))
             for key, (path, _, reason) in ANIME_PROFILES.items():
@@ -497,7 +504,8 @@ def context(root, task, max_chars=60000, known_documents=None, requested_documen
             if p in defer: conditional[p]=dict(path=p,sha256=hashlib.sha256(b.encode()).hexdigest(),reason=defer[p])
         blocks=[(p,b) for p,b in blocks if p not in defer]
         if len(requested) > 1 or name == 'blender-robot-mechanism-modeling':
-            blocks.insert(1,('docs/blender-evidence-entry.md',existing(root,'docs/blender-evidence-entry.md').read_text(encoding='utf-8')))
+            if not godot_only:
+                blocks.insert(1,('docs/blender-evidence-entry.md',existing(root,'docs/blender-evidence-entry.md').read_text(encoding='utf-8')))
         owner_documents.append((name,content,blocks))
     # Reserve entry gates before long recipes consume the transport budget. This
     # also protects the general character owner needed by the anime specialist.

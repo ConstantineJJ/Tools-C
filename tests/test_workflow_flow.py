@@ -67,6 +67,19 @@ class FlowTest(unittest.TestCase):
         self.assertFalse(tiny['ok'])
         self.assertIn(runtime.CHARACTER_GATES, tiny['missing_documents'])
 
+    def test_godot_context(self):
+        for suffix in ("", " и проверь сценарием"):
+            result = runtime.context(ROOT, "Добавь прыжок в Godot" + suffix)
+            self.assertTrue(result["ok"])
+            content = "".join(row["content"] for row in result["skills"])
+            self.assertNotIn("SOURCE: skills/blender-", content)
+            self.assertNotIn("SOURCE: docs/blender-", content)
+            if not suffix:
+                self.assertLess(len(content), 20000)
+            else:
+                self.assertIn(runtime.DUAL_REVIEW, [r["path"] for r in result["conditional_documents"]])
+                self.assertNotIn("SOURCE: " + runtime.DUAL_REVIEW, content)
+
     def test_failed_gate_never_suggests_dependent_work(self):
         packet = fixture(changed=False)
         packet['checks']['form_contacts']['status'] = 'FAIL'
