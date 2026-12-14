@@ -18,6 +18,10 @@ Proven on Laser_R (36 meshes, 10.7K tris, Blender 5.3, RTX OptiX, 2026-11-19).
    inside a VIEW_3D context override, return immediately, poll
    `bpy.app.is_job_running('OBJECT_BAKE')`, then restore nodes and save. A blocking bake
    times out the bridge (`UNKNOWN_EXECUTION`). Helper: [atlas_bake.py](../../../blender-posteffects-polishing/scripts/atlas_bake.py).
+   Construct `AtlasBake(root, materials, uv, size, folder, output=..., sources=...)` with Blender
+   objects and a map from COLOR, ROUGH and METAL to (node name, output socket). Select an
+   isolated atlas mesh set. Keep the job object, call `start(kind)` and poll `finish()`.
+   On cancellation wait for the job to stop and call `abort()`. Use a fresh output directory.
 5. **Pack ORM** with numpy: R=AO, G=roughness, B=metallic (Non-Color PNG).
 6. **Delivery material:** Principled with BaseColor, ORM (G→Roughness, B→Metallic),
    Normal Map node (same UV map); feed ORM.R into a `glTF Material Output` group input
