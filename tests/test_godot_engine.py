@@ -66,3 +66,8 @@ class EngineTests(unittest.TestCase):
                 report = json.loads(rows[2]["evidence"][0].split(" ", 1)[1])
                 self.assertEqual(report["input_events"], 2)
                 self.assertEqual(report["steps_applied"], len(actions))
+
+    def test_uid(self):
+        rows = self.run_case("moved_uid")
+        result = json.loads(rows[1]["evidence"][0].split(" ", 1)[1])
+        self.assertEqual(result["stale_paths"][0]["resolved"], "res://after.gd")
