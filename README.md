@@ -3,7 +3,7 @@
 Provider-neutral agent tooling for Blender, Godot and 3D projects. The main
 Tools_C has [34 canonical skills](docs/skills.md), nine compatible legacy Blender
 routes, reusable checkers and project integration.
-Read the [4.5.0 release notes](docs/release-v4.5.0.md) for scenario migration and packaging.
+Read the [4.5.0 release notes](https://github.com/ConstantineJJ/Tools-C/blob/22a24b40e9df8f9523ddd6b21bf902ac6321cca4/docs/release-v4.5.0.md) for scenario migration and packaging.
 [Published releases and checksums](https://github.com/ConstantineJJ/Tools-C/releases) are available separately.
 
 Skills own procedures; project profiles hold replaceable project choices;

@@ -13,7 +13,7 @@ frame capture), a gameplay implementation owner and keyword routing for both.
 4.5.0 verifies scenario coverage, follows moved UIDs, scopes Godot delivery, separates
 search suggestions from loaded owners and fingerprints the full catalog. Tracked
 locomotion is a conditional vehicle reference. Adapter integrations keep the existing
-route_task and context signatures. See [release notes](release-v4.5.0.md).
+route_task and context signatures. See [release notes](https://github.com/ConstantineJJ/Tools-C/blob/22a24b40e9df8f9523ddd6b21bf902ac6321cca4/docs/release-v4.5.0.md).
 Historical v1 reports and lesson provenance retain their original versions.
 
 The four new production owners cover mechanic gyms, isolated parallel agent work,
