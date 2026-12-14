@@ -1,0 +1,56 @@
+name: Tools_C
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ['3.10', '3.13']
+    runs-on: ${{ matrix.os }}
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install PyYAML
+      - run: python -B tools/check.py --self
+      - run: python -B -m unittest discover -s tests
+
+  godot:
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ['4.7.2', '4.8']
+    runs-on: ubuntu-latest
+    env:
+      ENGINE: Godot_v${{ matrix.version }}-stable_linux.x86_64
+      RELEASE: https://github.com/godotengine/godot/releases/download/${{ matrix.version }}-stable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/tools-c
+          key: godot-linux-x64-${{ matrix.version }}-v1
+      - name: Verify and unpack the stable engine
+        run: |
+          mkdir -p ~/.cache/tools-c
+          cd ~/.cache/tools-c
+          test -f "$ENGINE.zip" || curl -fLsS --retry 3 "$RELEASE/$ENGINE.zip" -o "$ENGINE.zip"
+          curl -fLsS --retry 3 "$RELEASE/SHA512-SUMS.txt" | grep -F "$ENGINE.zip" | sha512sum -c -
+          unzip -o "$ENGINE.zip"
+          chmod +x "$ENGINE"
+          "$PWD/$ENGINE" --version
+          echo "TOOLS_C_GODOT=$PWD/$ENGINE" >> "$GITHUB_ENV"
+      - name: Exercise engine fixtures
+        run: |
+          test -x "$TOOLS_C_GODOT"
+          python -B -m unittest discover -s tests -p test_godot_engine.py -v
