@@ -300,7 +300,7 @@ def _route_task(task):
     if godot and 'godot-asset-integration' not in godot and not re.search(r'blender|блендер|glb|gltf',query):
         return list(dict.fromkeys(routes))
     if re.search(r'зариг|риг\s+для\b|\brig\s+it\b|weight|skinning|rebind|rigging|вес[аоы]?\b|привяз|скиннинг|(?:create|repair|edit|fix|build) (?:the |an? )?(?:rig|armature|skeleton)|(?:созда|исправ|поправ|постро)\w*\s+(?:(?:нов\w*|эт\w*|текущ\w*)\s+)*(?:rig\b|риг\w*|арматур\w*|скелет\w*)',query): routes.append('blender-rigging-skinning')
-    if (not godot or re.search(r"blender|блендер|анимиру|\\banimate\\b", query)) and re.search(r'(?:add|create|edit|fix|author|correct|bake).*\b(?:action|animation|clip|motion)|\banimate\b|анимиру|(?:добав|созда|исправ|запек).*анимац|loop|root motion|цикл',query): routes.append('blender-animation')
+    if (not godot or re.search(r"blender|блендер|анимиру|\banimate\b", query)) and re.search(r'(?:add|create|edit|fix|author|correct|bake).*\b(?:action|animation|clip|motion)|\banimate\b|анимиру|(?:добав|созда|исправ|запек).*анимац|loop|root motion|цикл',query): routes.append('blender-animation')
     recovery_redesign = re.search(
         r'\b(?:silhouette|proportions?|redesign|remodel|rebuild)\b|силуэт|пропорц|перестро|передел', query)
     new_recovery_geometry = re.search(
@@ -340,8 +340,10 @@ def _route_task(task):
         routes.append('blender-product-electronics-modeling')
     if re.search(r'\b(?:vegetation|foliage|tree|trees|sapling|saplings|shrub|shrubs|bush|bushes|grass|grasses|flower|flowers|vine|vines|reed|reeds|leaf\s+cluster|foliage\s+cluster|grass\s+patch|plants|potted\s+plant|plant\s+(?:asset|model|cluster|family))\b|растительн|дерев(?:о|ья|ьев|ьями)|сажен|куст|трав(?:а|ы|у|ой)|цвет(?:ок|ы|ов|ами)|листв|лоз(?:а|ы|у|ой)|камыш|тростник',query): routes.append('blender-vegetation')
     if re.search(r'\b(?:sculpt|sculpting|sculpted|dyntopo|dynamic\s+topology|voxel\s+remesh|multires(?:olution)?|face\s+sets?|sculpt\s+mask|clay\s+brush|crease\s+brush)\b|скульпт|скульптинг|динтопо|динамич.*тополог|воксельн.*ремеш|мультирез|мультирес',query): routes.append('blender-sculpting')
-    animal = geometry_intent(query) and re.search(
-        r"\b(?:животн|звер[ьяеи]|кот(?:а|у|ом|ы|ов|ёнок|енка)?\b|кош(?:к|ек)|собак|п[её]с\b|лис(?:а|у|иц|ы|ой)|"
+    animal_geometry = primary_geometry_revision(query) or re.search(
+        r"\b(?:create|build|make|model|remodel|rebuild|redesign)\b|созда|смодел|сдела|передел|исправ\w* форм", query)
+    animal = animal_geometry and not re.search(r"\b(?:rig|animation|material|uv)\s+for\b|(?:риг|материал)\w* для", query) and re.search(
+        r"\b(?:животн|звер[ьяеи]|кот(?:а|у|ом|ы|ов|ёнок|енка)?\b|кош(?:к[аиуеой]+|ек)\b|собак|п[её]с\b|лис(?:а|у|иц|ы|ой)|"
         r"волк|медвед|птиц|кон[ьяю]\b|лошад|ящер|дракон|существ(?:о|а|у|ом)\b|четвероног)|"
         r"\b(?:quadrupeds?|animals?|creatures?|cats?|dogs?|fox(?:es)?|wol(?:f|ves)|bears?|birds?|horses?|"
         r"dragons?|anthropomorphic|furry|pets?)\b", query)
@@ -557,9 +559,8 @@ def context(root, task, max_chars=60000, known_documents=None, requested_documen
         for p,b in blocks:
             if p in defer: conditional[p]=dict(path=p,sha256=hashlib.sha256(b.encode()).hexdigest(),reason=defer[p])
         blocks=[(p,b) for p,b in blocks if p not in defer]
-        if len(requested) > 1 or name == 'blender-robot-mechanism-modeling':
-            if not godot_only:
-                blocks.insert(1,('docs/blender-evidence-entry.md',existing(root,'docs/blender-evidence-entry.md').read_text(encoding='utf-8')))
+        if not godot_only and (len(requested) > 1 or name == 'blender-robot-mechanism-modeling'):
+            blocks.insert(1,('docs/blender-evidence-entry.md',existing(root,'docs/blender-evidence-entry.md').read_text(encoding='utf-8')))
         owner_documents.append((name,content,blocks))
     # Reserve entry gates before long recipes consume the transport budget. This
     # also protects the general character owner needed by the anime specialist.

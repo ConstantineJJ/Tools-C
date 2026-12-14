@@ -151,8 +151,10 @@ class DescriptionTest(unittest.TestCase):
                 old=path.read_bytes();path.write_bytes(b'changed');self.assertTrue(v.validate(p,root,True),path.name);path.write_bytes(old)
 
     def test_text_design_routes_before_domain_but_stages_and_qa_stay_scoped(self):
+        mixed = "Создай лёгкого разведывательного меха с двумя пушками и длинными ногами."
+        self.assertEqual(mcp_runtime.route_task(mixed), ["visual-reference-reconstruction",
+                         "blender-robot-mechanism-modeling", "blender-weapon-module"])
         for task,owner in [('Create a mech from text description.','blender-robot-mechanism-modeling'),
-                           ('Создай лёгкого разведывательного меха с двумя пушками и длинными ногами.','blender-robot-mechanism-modeling'),
                            ('Create a car from a text-only design brief.','blender-vehicle-modeling'),
                            ('Создай дом по описанию.','blender-architecture-environment')]:
             self.assertEqual(mcp_runtime.route_task(task),['visual-reference-reconstruction',owner])

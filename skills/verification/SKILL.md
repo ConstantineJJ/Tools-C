@@ -1,6 +1,6 @@
 ---
 name: verification
-description: Verify changes and assets through L1-L4 checks, runtime probes and reviewed images. Use for QA, regression, repeated fixes and acceptance. Report PASS/WARN/SKIP honestly. No asset edits.
+description: Verify changes and assets through L1-L4 checks, runtime probes and reviewed images. Use for QA, regression, convergence and acceptance. Report PASS/WARN/SKIP honestly. No asset edits.
 ---
 
 # Verification
