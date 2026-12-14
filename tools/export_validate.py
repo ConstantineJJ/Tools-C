@@ -6,7 +6,7 @@ import sys
 
 from check import read_json
 from engine_check import engine_identity, probe, resolve_engine
-from glb_inspect import inspect
+from glb_inspect import inspect, parse
 from handoff_snapshot import validate
 
 
@@ -30,10 +30,10 @@ def group_differences(differences, shown=6):
 
 def check_markers(glb_path, markers):
     """Required marker nodes must survive export with their exact names."""
-    from weapon_module import read_gltf
     if not isinstance(markers,list) or not all(isinstance(m,str) and m for m in markers):
         raise ValueError('markers must be a list of node names')
-    present={n.get('name') for n in read_gltf(glb_path).get('nodes',[])}
+    document, _ = parse(Path(glb_path).read_bytes())
+    present = {n.get('name') for n in document.get('nodes', [])}
     return ['Marker missing from GLB: '+m for m in markers if m not in present]
 
 

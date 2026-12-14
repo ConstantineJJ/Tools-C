@@ -18,6 +18,9 @@ var _steps: Array = []
 var _assertions: Array = []
 var _results: Array = []
 var _applied := 0
+var _failed: Array = []
+var _releases: Array[StringName] = []
+var _events := 0
 
 
 func _initialize() -> void:
@@ -53,19 +56,28 @@ func _probe() -> void:
 	var frames := int(data["frames"])
 	for frame in range(frames):
 		await physics_frame
+		_release_taps()
 		_apply_steps(frame)
+		# Physics timers run after the scene has processed this tick.
+		await create_timer(0.0, true, true).timeout
 		_check(frame)
-	var passed := true
+	if not _releases.is_empty():
+		await physics_frame
+		_release_taps()
+	var seen := {}
+	var passed := not _assertions.is_empty() and _results.size() == _assertions.size()
 	for item in _results:
+		seen[item["id"]] = true
 		if not item["passed"]:
 			passed = false
 	var unfired := 0
-	for a in _assertions:
-		if int(a.get("at_frame", 0)) >= frames:
+	for index in range(_assertions.size()):
+		if not seen.has(index):
 			unfired += 1
-			passed = false
+	passed = passed and unfired == 0 and _applied == _steps.size() and _failed.is_empty()
 	print("TOOLS_C_GODOT_SCENARIO ", JSON.stringify({
-		"scene": data["scene"], "frames": frames, "steps_applied": _applied,
+		"scene": data["scene"], "frames": frames, "steps_applied": _applied, "input_events": _events,
+		"assertions_declared": _assertions.size(), "steps_failed": _failed,
 		"steps_declared": _steps.size(), "assertions": _results,
 		"assertions_never_reached": unfired, "passed": passed,
 		"version": Engine.get_version_info().string,
@@ -81,11 +93,14 @@ func _apply_steps(frame: int) -> void:
 			continue
 		var kind := String(step.get("action", ""))
 		var action_name := StringName(String(step.get("name", "")))
+		if kind in ["press", "tap", "release"] and not InputMap.has_action(action_name):
+			_failed.append({"frame": frame, "reason": "unknown input action", "name": action_name})
+			continue
 		match kind:
 			"press", "tap":
 				_send_action(action_name, true, float(step.get("strength", 1.0)))
 				if kind == "tap":
-					_send_action(action_name, false, 0.0)
+					_releases.append(action_name)
 			"release":
 				_send_action(action_name, false, 0.0)
 			"call":
@@ -93,23 +108,28 @@ func _apply_steps(frame: int) -> void:
 				if node != null and node.has_method(String(step.get("method", ""))):
 					node.callv(String(step["method"]), step.get("args", []))
 				else:
-					push_error("TOOLS_C_SCENARIO call target missing: " + str(step))
+					_failed.append({"frame": frame, "reason": "call target missing", "step": step})
 					continue
 			_:
-				push_error("TOOLS_C_SCENARIO unknown step action: " + kind)
+				_failed.append({"frame": frame, "reason": "unknown step action", "action": kind})
 				continue
 		_applied += 1
 
 
+func _release_taps() -> void:
+	for action in _releases:
+		_send_action(action, false, 0.0)
+	_releases.clear()
+
+
 func _send_action(action_name: StringName, pressed: bool, strength: float) -> void:
-	if not InputMap.has_action(action_name):
-		push_error("TOOLS_C_SCENARIO unknown input action: " + String(action_name))
-		return
 	var event := InputEventAction.new()
 	event.action = action_name
 	event.pressed = pressed
 	event.strength = strength
 	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+	_events += 1
 
 
 func _find(path: String) -> Node:
@@ -119,12 +139,16 @@ func _find(path: String) -> Node:
 
 
 func _check(frame: int) -> void:
-	for a in _assertions:
+	for index in range(_assertions.size()):
+		var a = _assertions[index]
 		if int(a.get("at_frame", 0)) != frame:
 			continue
 		var node := _find(String(a.get("node", ".")))
-		var row := {"at_frame": frame, "node": a.get("node", "."), "passed": false}
-		if a.has("input_action"):
+		var row := {"id": index, "at_frame": frame, "node": a.get("node", "."), "passed": false}
+		var kinds := int(a.has("input_action")) + int(a.has("exists")) + int(a.has("property"))
+		if kinds != 1:
+			row["reason"] = "expected one assertion type"
+		elif a.has("input_action"):
 			# InputMap binding evidence: the action exists and has at least one event.
 			var action_name := StringName(String(a["input_action"]))
 			row["input_action"] = String(action_name)

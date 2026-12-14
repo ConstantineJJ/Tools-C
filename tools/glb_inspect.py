@@ -37,7 +37,7 @@ def parse(raw):
         return result
     def constant(x): raise ValueError(f'Nonfinite JSON {x}')
     doc=json.loads(chunks[0][1].decode('utf-8'),object_pairs_hook=pairs,parse_constant=constant)
-    need(doc.get('asset',{}).get('version')=='2.0','Expected glTF 2.0 asset')
+    need(isinstance(doc, dict) and isinstance(doc.get('asset'), dict) and doc['asset'].get('version')=='2.0','Expected glTF 2.0 asset')
     return doc, chunks[1][1] if len(chunks)>1 else b''
 
 
@@ -66,6 +66,10 @@ def accessor(doc, binary, accessor_index):
 
 POINTER_LEAVES = {  # bounded KHR_animation_pointer subset: suffix -> value width
     ('materials','emissiveFactor'):3,
+    ('materials','alphaCutoff'):1,
+    ('lights','color'):3, ('lights','intensity'):1, ('lights','range'):1,
+    ('lights','spot','innerConeAngle'):1, ('lights','spot','outerConeAngle'):1,
+    ('cameras','perspective','yfov'):1, ('cameras','perspective','znear'):1, ('cameras','perspective','zfar'):1,
     ('materials','pbrMetallicRoughness','baseColorFactor'):4,
     ('materials','pbrMetallicRoughness','metallicFactor'):1,
     ('materials','pbrMetallicRoughness','roughnessFactor'):1,
@@ -78,10 +82,18 @@ def resolve_pointer(doc, pointer):
     """Validate a KHR_animation_pointer JSON pointer; return (label, value width)."""
     need(isinstance(pointer,str) and pointer.startswith('/'),'Invalid animation pointer')
     parts=pointer[1:].split('/')
-    need(len(parts)>=3 and parts[1].isdigit(),'Unsupported animation pointer: '+str(pointer))
+    if parts[:3] == ["extensions", "KHR_lights_punctual", "lights"]:
+        doc = doc.get("extensions", {}).get("KHR_lights_punctual", {})
+        parts = parts[2:]
+    else:
+        need(parts[0] != "lights", "Light pointers must target KHR_lights_punctual")
+    need(len(parts)>=3 and parts[1].isascii() and parts[1].isdigit(),'Unsupported animation pointer: '+str(pointer))
     key=(parts[0],*parts[2:])
     need(key in POINTER_LEAVES,'Unsupported animation pointer: '+pointer)
-    owner=index(doc.get(parts[0],[]),int(parts[1]),'animation pointer '+parts[0])
+    items = doc.get(parts[0], [])
+    need(isinstance(items, list), "Invalid pointer collection")
+    owner=index(items,int(parts[1]),'animation pointer '+parts[0])
+    need(isinstance(owner, dict), "Invalid pointer target")
     return f"{parts[0][:-1]}:{owner.get('name',parts[1])}/{parts[-1]}", POINTER_LEAVES[key]
 
 
@@ -145,8 +157,11 @@ def inspect(path):
     if 'scene' in doc: index(doc.get('scenes',[]),doc['scene'],'scene')
     primitives=triangles=0
     for mesh in meshes:
-        need(bool(mesh.get('primitives')),'Empty mesh')
+        need(isinstance(mesh, dict) and isinstance(mesh.get('primitives'), list)
+             and mesh['primitives'], 'Expected a non-empty primitives array')
         for primitive in mesh['primitives']:
+            need(isinstance(primitive, dict) and isinstance(primitive.get("attributes"), dict),
+                 "Expected primitive object and attributes map")
             need(primitive.get('mode',4)==4,'Nontriangle primitive unsupported')
             attrs=primitive.get('attributes',{}); need('POSITION' in attrs,'Missing POSITION')
             p=index(values,attrs['POSITION'],'POSITION'); need(len(p[0])==3,'POSITION must be VEC3')
@@ -214,5 +229,5 @@ def inspect(path):
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__); p.add_argument('glb',type=Path); args=p.parse_args()
     try: print(json.dumps(inspect(args.glb),indent=2))
-    except (ValueError,KeyError,TypeError,IndexError,OSError) as exc:
+    except (ValueError,KeyError,TypeError,IndexError,OSError,AttributeError) as exc:
         print(json.dumps(dict(status='FAIL',reason=str(exc)))); raise SystemExit(1)

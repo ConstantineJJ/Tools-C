@@ -70,7 +70,11 @@ class WeaponRoutingTests(unittest.TestCase):
         self.assertIn('blender-weapon-module', self.owners('Model a plasma cannon turret head'))
         mech = self.owners('Создай лёгкого разведывательного меха с двумя пушками')
         self.assertIn('blender-robot-mechanism-modeling', mech)
-        self.assertNotIn('blender-weapon-module', mech)
+        self.assertEqual(mech[:3], ['visual-reference-reconstruction', 'blender-robot-mechanism-modeling',
+                                    'blender-weapon-module'])
+        self.assertNotIn('blender-weapon-module', self.owners('Export a mech with two cannons'))
+        self.assertNotIn('blender-weapon-module', self.owners('Review the vehicle with a turret'))
+        self.assertEqual(self.owners('Build a weapon module for the car with a laser')[0], 'blender-weapon-module')
         self.assertIn('blender-weapon-module', self.owners('Build a weapon module for the car with a laser'))
         self.assertNotIn('blender-weapon-module', self.owners('Review the laser export'))
 

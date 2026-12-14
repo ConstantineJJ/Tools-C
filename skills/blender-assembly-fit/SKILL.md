@@ -1,6 +1,6 @@
 ---
 name: blender-assembly-fit
-description: Read-only assessment of how parts integrate into an existing Blender 3D assembly: suspicious pasted-on details, weak visual/functional attachment, inconsistent proportions, foreign-looking components, and broken design flow. Use for FIT_INTEGRATION reviews of props, machinery, characters, vehicles, architecture and other assembled assets. Do not use for asset creation, automatic geometry repair, standalone collision/physics testing, animation, or export.
+description: "Read-only assessment of how parts integrate into an existing Blender 3D assembly: suspicious pasted-on details, weak visual/functional attachment, inconsistent proportions, foreign-looking components, and broken design flow. Use for FIT_INTEGRATION reviews of props, machinery, characters, vehicles, architecture and other assembled assets. Do not use for asset creation, automatic geometry repair, standalone collision/physics testing, animation, or export."
 ---
 
 # Blender Assembly Fit — FIT_INTEGRATION
@@ -87,4 +87,4 @@ Version: 1.0.0, 2026-11-19 (registered; lessons from the skill's own design rule
 - [Research notes and search tags](references/research-notes.md) — source-backed concepts, Blender 5.3/API notes, search vocabulary.
 - [Behavioral acceptance cases](references/acceptance-cases.md) — smoke-test scenarios for later routing and skill review.
 
-**State:** registered canonical owner for read-only FIT_INTEGRATION diagnosis (2026-11-19, unreleased; the repository version changes only after the reviewed PR merge). Routing tests cover activation and non-activation; live Blender behaviour of AF-01…AF-16 is still to be exercised on real assets.
+**State:** registered canonical owner for read-only FIT_INTEGRATION diagnosis (released in 4.4.5). Routing tests cover activation and non-activation; live Blender behaviour of AF-01…AF-16 is still to be exercised on real assets.

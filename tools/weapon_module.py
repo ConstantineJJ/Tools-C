@@ -6,7 +6,6 @@ Results are interface/budget evidence only, never visual or gameplay acceptance.
 import argparse
 import json
 import math
-import struct
 import sys
 from pathlib import Path
 
@@ -205,16 +204,6 @@ def _blender_emissive(material):
 
 # ---------------------------------------------------------------- GLB delivery
 
-def read_gltf(path):
-    data = Path(path).read_bytes()
-    if len(data) < 20 or data[:4] != b'glTF':
-        raise ValueError('Not a binary glTF file')
-    length, kind = struct.unpack_from('<I4s', data, 12)
-    if kind != b'JSON':
-        raise ValueError('First GLB chunk is not JSON')
-    return json.loads(data[20:20 + length].decode('utf-8'))
-
-
 def _matmul(a, b):
     return [[sum(a[r][k] * b[k][c] for k in range(4)) for c in range(4)] for r in range(4)]
 
@@ -257,29 +246,57 @@ def _to_blender(p):
     return [p[0], -p[2], p[1]]
 
 
+def read_gltf(path):
+    """Compatibility entry point for callers that only need the JSON document."""
+    from glb_inspect import parse
+    return parse(Path(path).read_bytes())[0]
+
+
 def check_glb(interface, path, root_name=None):
     gltf = read_gltf(path)
     nodes = gltf.get('nodes', [])
     scene = gltf.get('scenes', [{}])[gltf.get('scene', 0)] if gltf.get('scenes') else {}
     world = {}
 
-    def walk(index, parent):
-        world[index] = _matmul(parent, _node_matrix(nodes[index]))
-        for child in nodes[index].get('children', []):
-            walk(child, world[index])
-
     identity = [[1.0 if i == j else 0.0 for j in range(4)] for i in range(4)]
-    for root in scene.get('nodes', range(len(nodes))):
-        walk(root, identity)
+    if not isinstance(nodes, list) or not all(isinstance(n, dict) for n in nodes):
+        raise ValueError("Invalid glTF nodes")
+    children = set()
+    for node in nodes:
+        links = node.get("children", [])
+        if not isinstance(links, list):
+            raise ValueError("Invalid children array")
+        for child in links:
+            if type(child) is not int or not 0 <= child < len(nodes):
+                raise ValueError("Invalid child index")
+            if child in children:
+                raise ValueError("Duplicate child or multiple parents")
+            children.add(child)
+    roots = scene.get("nodes", [i for i in range(len(nodes)) if i not in children])
+    stack = [(i, identity) for i in roots]
+    while stack:
+        i, parent = stack.pop()
+        if type(i) is not int or not 0 <= i < len(nodes):
+            raise ValueError("Invalid scene root")
+        if i in world:
+            raise ValueError("Node cycle or duplicate scene member")
+        world[i] = _matmul(parent, _node_matrix(nodes[i]))
+        stack.extend((child, world[i]) for child in nodes[i].get("children", []))
+    if not gltf.get("scenes") and len(world) != len(nodes):
+        raise ValueError("Node cycle in unrooted graph")
     base, members = identity, set(world)
     if root_name is not None:
         index = next((i for i, n in enumerate(nodes) if n.get('name') == root_name), None)
         if index is None:
             raise ValueError(f'Root node not found: {root_name}')
+        if index not in world:
+            raise ValueError("Root outside active scene")
         base = _invert(world[index])
         members, stack = set(), [index]
         while stack:
             current = stack.pop()
+            if current in members:
+                raise ValueError("Node cycle")
             members.add(current)
             stack.extend(nodes[current].get('children', []))
     markers, lo, hi = {}, [math.inf] * 3, [-math.inf] * 3
@@ -312,6 +329,8 @@ def check_glb(interface, path, root_name=None):
     bounds = (lo, hi) if math.isfinite(lo[0]) else None
     report = evaluate(interface, dict(markers=markers, bounds=bounds, triangles=triangles,
                                       materials=materials, emissive=emissive))
+    if any("skin" in nodes[i] and "mesh" in nodes[i] for i in members):
+        report["bounds_note"] = "Skinned mesh bounds are approximate. Deformed poses are not evaluated."
     report.update(source='glb', file=str(path), root=root_name)
     return report
 
@@ -326,7 +345,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         report = check_glb(load_interface(args.interface), args.file, args.root)
-    except (InterfaceError, ValueError, OSError, KeyError, IndexError) as error:
+    except (InterfaceError, ValueError, OSError, KeyError, IndexError, TypeError, AttributeError) as error:
         print(json.dumps(dict(status='FAIL', error=str(error)), indent=2))
         return 2
     print(json.dumps(report, indent=2))

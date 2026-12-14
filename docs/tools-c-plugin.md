@@ -21,8 +21,7 @@ Project-authored contracts cannot add themselves to this machine allowlist.
 This is not an arbitrary shell runner and needs no open Blender scene.
 
 After server changes, restart the existing tunnel/MCP process normally and
-refresh client metadata. Existing 17 operation names remain; tools_c_check is
-additive and capture_viewport gains only optional camera_name/channel inputs.
+refresh client metadata. The 18 operations include tools_c_check. The capture_viewport operation accepts optional camera_name and channel inputs.
 Existing scalar square resolution and capture defaults remain supported.
 
 The public directory is a portable skills entrypoint, not a preconfigured service

@@ -103,6 +103,8 @@ async def stdio_probe(project, python):
             identity=unwrap(await session.call_tool('deployment_info',{}))
             if not identity.get('ok') or identity.get('restart_required') or identity.get('loaded_server_sha256') != disk['server_sha256']:
                 raise ValueError('Loaded server identity differs from audited disk')
+            if identity.get("catalog_digest") != disk["catalog_digest"]:
+                raise ValueError("Loaded catalog differs from audited disk")
             schemas={t.name:t.inputSchema for t in listed.tools}
             return dict(**{k:v for k,v in disk.items() if k!='live'},live='PASS',
                         live_scope='Disposable stdio server; not already-running tunnel/connector',

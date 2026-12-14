@@ -85,3 +85,41 @@ class EngineResolutionTest(unittest.TestCase):
                                 capture_output=True, text=True)
         self.assertEqual(result.returncode, 1)
         self.assertIn('Configured blender executable missing', result.stdout)
+
+
+class EvidenceTests(unittest.TestCase):
+    def test_cli_json(self):
+        import json
+        with tempfile.TemporaryDirectory() as work:
+            scenario = Path(work) / "case.json"
+            scenario.write_text(json.dumps(dict(scene="res://a.tscn", frames=1,
+                                                assertions=[dict(at_frame=0, exists=True)])))
+            for flags in ([], ["--require-l3"], ["--fps", "bad"], ["--runtime-scene", "res://a.tscn"],
+                          ["--accept-error", "KNOWN"], ["--accept-error", "[", "--accept-reason", "fixture"]):
+                with self.subTest(flags=flags):
+                    run = subprocess.run([sys.executable, str(engine.ROOT / "tools/engine_check.py"),
+                                          "--project", work, "--scenario", "case.json", *flags],
+                                         capture_output=True, text=True)
+                    self.assertEqual(run.returncode, int(bool(flags)))
+                    self.assertEqual(json.loads(run.stdout)[0]["status"], "FAIL" if flags[0:1] not in (
+                        [], ["--require-l3"]) else "SKIP")
+            scenario.write_text("{}")
+            run = subprocess.run([sys.executable, str(engine.ROOT / "tools/engine_check.py"),
+                                  "--project", work, "--scenario", "case.json"], capture_output=True, text=True)
+            self.assertEqual(json.loads(run.stdout)[0]["code"], "E_SCENARIO")
+
+    def test_unique_evidence(self):
+        import hashlib
+        with tempfile.TemporaryDirectory() as work:
+            cmd = [sys.executable, "-c", "print('MARK')"]
+            rows = [engine.probe(cmd, "MARK", Path(work) / "test.log") for _ in range(2)]
+            self.assertNotEqual(rows[0]["log"], rows[1]["log"])
+            for row in rows:
+                self.assertEqual(hashlib.sha256(Path(row["log"]).read_bytes()).hexdigest(), row["log_sha256"])
+
+    def test_script_error_cannot_be_accepted(self):
+        import re
+        with tempfile.TemporaryDirectory() as work:
+            cmd = [sys.executable, "-c", "print('MARK');print('SCRIPT ERROR: bad')"]
+            row = engine.probe(cmd, "MARK", Path(work) / "test.log", accept=[re.compile(".*")], reason="fixture")
+            self.assertEqual(row["status"], "FAIL")

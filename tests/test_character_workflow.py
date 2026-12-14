@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import mcp_runtime as runtime
 import qa_gate as qa
 import read_blender_skill
-from test_qa_gate import fixture as receipt, check
+from test_qa_gate import fixture as receipt, check, FRAME
 from test_model_contract import contract_fixture, assembly, m, v
 from test_surface_transfer import fixture as transfer_fixture
 
@@ -41,7 +41,7 @@ def workflow_fixture(root, mode="GEOMETRY_ONLY"):
                              framing=dict(center=[0,0,1],span=2),resolution=[512,512],mode="solid",
                              lighting="neutral",projection="ORTHO",ortho_scale=2,
                              camera_matrix=[1,0,x,0,0,1,y,0,0,0,z,0,0,0,0,1])
-        write(root, item["image"]["path"], b"sample reviewed frame")
+        write(root, item["image"]["path"], FRAME)
     for name in (*qa.PRIMARY_CHECKS, "face_identity", "hair_occlusion", "seam_invisibility", "uv_binding"):
         p["checks"][name] = check(name)
     design = contract_fixture()

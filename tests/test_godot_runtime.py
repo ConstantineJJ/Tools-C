@@ -46,6 +46,38 @@ class ScenarioValidationTest(unittest.TestCase):
             _, loaded = rt.validate_scenario(Path(folder), str(self.write(folder, data)))
             self.assertEqual(loaded["assertions"][0]["input_action"], "jump")
 
+    def test_strict_schema(self):
+        bad = [dict(frames=f) for f in (True, 1.5, "30", 36001, None)]
+        bad += [dict(steps={}), dict(assertions=[None]), dict(steps=[None])]
+        step = GOOD["steps"][0]
+        bad += [dict(steps=[dict(step, **x)]) for x in (
+            dict(frame=-1), dict(frame=30), dict(frame=False), dict(action="typo"),
+            dict(name=" "), dict(action="call"), dict(unused=1), dict(strength=True),
+            dict(action="call", method="run", args="oops"))]
+        check = GOOD["assertions"][0]
+        bad += [dict(assertions=[dict(check, **x)]) for x in (
+            dict(at_frame=-1), dict(at_frame=True), dict(op="="), dict(exists=True),
+            dict(tolerance=-1), dict(tolerance=True), dict(tolerance=float("nan")))]
+        bad += [dict(assertions=[dict(at_frame=0, property="x")]),
+                dict(assertions=[dict(at_frame=0)]), dict(assertions=[dict(exists=True)])]
+        with tempfile.TemporaryDirectory() as folder:
+            for change in bad:
+                with self.subTest(change=change), self.assertRaises(Violation) as caught:
+                    rt.validate_scenario(Path(folder), str(self.write(folder, dict(GOOD, **change))))
+                self.assertEqual(caught.exception.code, "E_SCENARIO")
+
+    def test_marker_requires_exact_coverage(self):
+        result = dict(passed=True, assertions_declared=1, assertions=[dict(id=0, passed=True)],
+                      steps_applied=1, steps_declared=1, steps_failed=[])
+        self.assertTrue(rt.complete(result, 1, 1))
+        for change in (dict(passed=False), dict(assertions=[]), dict(steps_applied=0),
+                       dict(steps_failed=["missing"]), dict(assertions_declared=2),
+                       dict(assertions=[dict(id=1, passed=True)]),
+                       dict(assertions=[dict(id=0, passed=False)])):
+            self.assertFalse(rt.complete(dict(result, **change), 1, 1))
+        self.assertFalse(rt.complete(dict(result, assertions_declared=2,
+                                          assertions=result["assertions"] * 2), 2, 1))
+
     def test_missing_file_is_rejected(self):
         with tempfile.TemporaryDirectory() as folder:
             with self.assertRaises(Violation):

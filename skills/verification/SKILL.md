@@ -1,6 +1,6 @@
 ---
 name: verification
-description: Verify a scoped change or delivered asset with static checks, engine/runtime probes and reviewed visual evidence (L1-L4), including convergence of repeated fixes, and report PASS/WARN/SKIP honestly. Use for QA, acceptance and regression checks; it grants no permission to edit the asset.
+description: Verify changes and assets through L1-L4 checks, runtime probes and reviewed images. Use for QA, regression, convergence and acceptance. Report PASS/WARN/SKIP honestly. No asset edits.
 ---
 
 # Verification
@@ -45,9 +45,9 @@ with reasons for any SKIP/NOT_APPLICABLE.
 
 Read the [dual verification protocol](references/dual-verification.md) before
 ARTISTIC_REVIEW, freshness or corrections in existing receipts. Report technical
-and artistic results separately. Use a blind read-only independent critic when
-available, otherwise explicit SELF_REVIEW. Preserve locked design and accepted
-regions. Metadata PASS cannot establish artistic quality.
+and artistic results separately. The QA judge checks criteria. Use SELF_REVIEW
+unless a separate read-only critic has no edit history. Preserve design locks
+and accepted regions. Metadata cannot prove visual quality.
 
 ## Anti-degradation and stop
 

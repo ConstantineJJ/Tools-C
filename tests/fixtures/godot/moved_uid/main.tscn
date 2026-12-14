@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://bqfj6t3ak6q1h" path="res://before.gd" id="1"]
+
+[node name="Fixture" type="Node2D"]
+script = ExtResource("1")
+position = Vector2(8, 2)

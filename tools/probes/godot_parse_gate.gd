@@ -26,6 +26,7 @@ func _probe() -> void:
 	_collect("res://", files, skips, include_imported)
 	files.sort()
 	var failures: Array = []
+	var stale_paths: Array = []
 	var counts := {"script": 0, "scene": 0, "resource": 0, "imported": 0}
 	for path in files:
 		var kind := _kind(path)
@@ -46,11 +47,12 @@ func _probe() -> void:
 			reason = "scene cannot instantiate"
 		if reason == "" and (kind == "scene" or kind == "resource"):
 			# A scene with a missing script/scene/texture dependency still loads non-null.
-			reason = _missing_dependency(path)
+			reason = _missing_dependency(path, stale_paths)
 		if reason != "":
 			failures.append({"path": path, "kind": kind, "reason": reason})
 	var report := {
 		"checked": files.size(),
+		"stale_paths": stale_paths,
 		"failed": failures.size(),
 		"counts": counts,
 		"failures": failures.slice(0, 50),
@@ -74,17 +76,24 @@ func _kind(path: String) -> String:
 	return "imported"
 
 
-func _missing_dependency(path: String) -> String:
+func _missing_dependency(path: String, stale_paths: Array) -> String:
 	for dep in ResourceLoader.get_dependencies(path):
 		var parts: PackedStringArray = dep.split("::")
 		var target: String = parts[parts.size() - 1]
+		if parts[0].begins_with("uid://"):
+			var id := ResourceUID.text_to_id(parts[0])
+			if ResourceUID.has_id(id):
+				var resolved := ResourceUID.get_id_path(id)
+				if not FileAccess.file_exists(resolved) and not ResourceLoader.exists(resolved):
+					return "missing UID target: " + resolved
+				if target.begins_with("res://") and target != resolved:
+					stale_paths.append({"source": path, "path": target, "resolved": resolved})
+				continue
+			if not target.begins_with("res://"):
+				return "unresolved uid: " + parts[0]
 		if target.begins_with("res://"):
 			if not FileAccess.file_exists(target) and not ResourceLoader.exists(target):
 				return "missing dependency: " + target
-		elif parts[0].begins_with("uid://"):
-			var id := ResourceUID.text_to_id(parts[0])
-			if not ResourceUID.has_id(id):
-				return "unresolved uid: " + parts[0]
 	return ""
 
 

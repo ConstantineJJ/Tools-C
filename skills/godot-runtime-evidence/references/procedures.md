@@ -3,6 +3,15 @@
 Read for command-line details, project test runners and export. Facts are from the Godot command-line
 documentation and from runs on Godot 4.7.2; check the project's own version before relying on a flag.
 
+## Verified headless checks
+
+On 4.7.2 and 4.8, run import, parse gate and one scenario with `--require-l3`.
+A skipped L3 then fails CI. Scenario schema checks also run without an engine.
+Each probe writes a separate log under a UTC and command-hash directory. Preserve the
+reported digest and any accepted errors. A tap spans two ticks and counts as one step.
+The jump fixture checks velocity after physics on tick 6 following input at tick 5.
+For a moved script the gate checks the resolved UID target and reports stale fallback paths.
+
 ## Command line
 
 - `--headless` runs with a dummy display and audio driver; it has no renderer output, so it cannot capture frames.

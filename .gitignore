@@ -16,3 +16,5 @@ __pycache__/
 /docs/release-v4.3.0.md
 /docs/release-v4.3.1.md
 /plugins/tools-c/.app.json
+/dist/
+/Tools_C-*/

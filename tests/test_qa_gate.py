@@ -8,8 +8,11 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import qa_gate as qa
+from test_qa_freshness import png
 
-DUMMY_HASH=hashlib.sha256(b"sample reviewed frame").hexdigest()
+FRAME = png(size=512)
+
+DUMMY_HASH=hashlib.sha256(FRAME).hexdigest()
 
 
 def setup(view):
@@ -266,7 +269,7 @@ class QAReceiptTest(unittest.TestCase):
             for item in p["captures"]:
                 path=Path(root)/item["image"]["path"]
                 path.parent.mkdir(exist_ok=True,parents=True)
-                path.write_bytes(b"sample reviewed frame")
+                path.write_bytes(FRAME)
             self.assertEqual(qa.validate(p,root=root)["gate"],"PASS")
             file=Path(root)/p["captures"][0]["image"]["path"]
             file.write_bytes(b"tampered evidence")
