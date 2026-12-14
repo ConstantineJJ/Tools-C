@@ -1,6 +1,6 @@
 ---
 name: blender-vehicle-modeling
-description: Create or substantially revise cars, trucks, buses, motorcycles, trailers and other wheeled vehicles in Blender: stance, wheelbase/track, body surfaces, panels, wheels, visible suspension, articulation and game-ready reduction. Props, electronics, rigging, animation and export keep their owners.
+description: "Create or substantially revise cars, trucks, buses, motorcycles, trailers and other wheeled vehicles in Blender: stance, wheelbase/track, body surfaces, panels, wheels, visible suspension, articulation and game-ready reduction. Props, electronics, rigging, animation and export keep their owners."
 ---
 
 # Blender vehicle modeling

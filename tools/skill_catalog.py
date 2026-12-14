@@ -1,5 +1,6 @@
 """Bounded canonical metadata discovery; full validation remains in check.catalog."""
 import difflib
+import json
 import re
 from pathlib import Path
 import runpy
@@ -25,7 +26,16 @@ def _header(path):
     for key in ('name', 'description'):
         matches = re.findall(r'^'+key+r': ([^\n]+)$', front, re.M)
         require(len(matches) == 1 and matches[0].strip(), 'Invalid '+key+' in skill header', 'E_CATALOG')
-        values[key] = matches[0].strip()
+        value = matches[0].strip()
+        if value.startswith('"'):
+            try:
+                value = json.loads(value)
+            except ValueError:
+                require(False, "Invalid quoted " + key, "E_CATALOG")
+        elif value.startswith("'") and value.endswith("'"):
+            value = value[1:-1].replace("''", "'")
+        require(value.strip(), "Empty " + key, "E_CATALOG")
+        values[key] = value
     return values, heading.removeprefix('# ').strip()
 
 

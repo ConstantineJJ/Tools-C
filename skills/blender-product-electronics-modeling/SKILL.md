@@ -1,6 +1,6 @@
 ---
 name: blender-product-electronics-modeling
-description: Create or substantially revise appliances, consumer electronics, computers, displays and other engineered products in Blender: enclosures, panel gaps, controls, vents/grilles, ports, screens and product families. Props, vehicles, architecture, sculpt-only and export keep their owners.
+description: "Create or substantially revise appliances, consumer electronics, computers, displays and other engineered products in Blender: enclosures, panel gaps, controls, vents/grilles, ports, screens and product families. Props, vehicles, architecture, sculpt-only and export keep their owners."
 ---
 
 # Blender product & electronics modeling

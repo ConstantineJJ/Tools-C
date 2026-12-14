@@ -1,6 +1,6 @@
 ---
 name: blender-sculpting
-description: Sculpt or substantially revise organic and hard-surface forms in Blender: form hierarchy, bounded regional correction, Dyntopo/voxel/Multires choice, masks, cleanup, sculpted damage and retopology handoff. Final topology, rigging, domain ownership and export keep their owners.
+description: "Sculpt or substantially revise organic and hard-surface forms in Blender: form hierarchy, bounded regional correction, Dyntopo/voxel/Multires choice, masks, cleanup, sculpted damage and retopology handoff. Final topology, rigging, domain ownership and export keep their owners."
 ---
 
 # Blender sculpting

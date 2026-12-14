@@ -1,6 +1,6 @@
 ---
 name: blender-assembly-fit
-description: Read-only assessment of how parts integrate into an existing Blender 3D assembly: suspicious pasted-on details, weak visual/functional attachment, inconsistent proportions, foreign-looking components, and broken design flow. Use for FIT_INTEGRATION reviews of props, machinery, characters, vehicles, architecture and other assembled assets. Do not use for asset creation, automatic geometry repair, standalone collision/physics testing, animation, or export.
+description: "Read-only assessment of how parts integrate into an existing Blender 3D assembly: suspicious pasted-on details, weak visual/functional attachment, inconsistent proportions, foreign-looking components, and broken design flow. Use for FIT_INTEGRATION reviews of props, machinery, characters, vehicles, architecture and other assembled assets. Do not use for asset creation, automatic geometry repair, standalone collision/physics testing, animation, or export."
 ---
 
 # Blender Assembly Fit — FIT_INTEGRATION

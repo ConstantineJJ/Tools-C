@@ -1,6 +1,6 @@
 ---
 name: blender-roads-infrastructure
-description: Create or substantially revise roads, sidewalks, curbs, paths, crossings, junctions and other connected linear ground infrastructure in Blender: network layout, cross-sections, splines, terrain fit and longitudinal UVs. Buildings, street furniture, props and export keep their owners.
+description: "Create or substantially revise roads, sidewalks, curbs, paths, crossings, junctions and other connected linear ground infrastructure in Blender: network layout, cross-sections, splines, terrain fit and longitudinal UVs. Buildings, street furniture, props and export keep their owners."
 ---
 
 # Blender roads & infrastructure
