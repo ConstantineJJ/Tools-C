@@ -1,5 +1,7 @@
 # Dual Verification v1 — practical blind experiment
 
+> Historical experiment. Current review roles are defined in [Verification](../skills/verification/SKILL.md).
+
 Status: PLANNED / NOT_RUN. This instruction is not visual acceptance evidence.
 Owner: user/experiment coordinator; reviewer: one independent read-only critic.
 Protocol: [Verification](../skills/verification/references/dual-verification.md).

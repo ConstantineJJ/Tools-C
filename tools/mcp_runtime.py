@@ -628,7 +628,7 @@ def context(root, task, max_chars=60000, known_documents=None, requested_documen
                                        if set(requested) & CHARACTER_OWNERS else []),
                 verification_mode='ARTISTIC_REVIEW' if artistic_review_route(task) else 'STANDARD',
                 review_requirements=([dict(receipt='Existing QA receipt + dual_verification v1',
-                                          critic='read-only; blind objective packet; different dispatched agent or explicit SELF_REVIEW',
+                                          critic='QA judge reviews evidence. Optional independent read-only agent without edit history, otherwise SELF_REVIEW',
                                           checker='tools/qa_gate.py',contract=DUAL_REVIEW)]
                                      if artistic_review_route(task) else []),
                 error=None if not missing else 'Required documents omitted by budget; request missing_documents with retained receipts or increase max_chars')

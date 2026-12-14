@@ -45,8 +45,10 @@ with reasons for any SKIP/NOT_APPLICABLE.
 
 Read the [dual verification protocol](references/dual-verification.md) before
 ARTISTIC_REVIEW, freshness or corrections in existing receipts. Report technical
-and artistic results separately. Use a blind read-only independent critic when
-available, otherwise explicit SELF_REVIEW. Preserve locked design and accepted
+and artistic results separately. The QA judge compares reviewed evidence with
+the stated acceptance criteria and records unresolved findings. An independent
+critic is optional and must be a separate read-only agent without access to the
+edit history. Otherwise record SELF_REVIEW. Preserve locked design and accepted
 regions. Metadata PASS cannot establish artistic quality.
 
 ## Anti-degradation and stop
