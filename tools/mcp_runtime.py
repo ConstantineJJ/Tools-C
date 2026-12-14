@@ -30,7 +30,7 @@ def assembly_fit_route(task):
         r'\bpasted[- ]on\b|\bout\s+of\s+place\b|\bforeign[- ]looking\b|'
         r'\b(?:look|looks|looking)\s+(?:\w+\s+){0,2}(?:pasted|glued|stuck\s+on|tacked\s+on|foreign|disconnected|bolted\s+on)\b|'
         r'\b(?:does\s*n[o\']t|do\s+not|doesn\'t)\s+(?:fit|belong)\b|\bpoorly\s+(?:fitted|integrated|attached|seated)\b|'
-        r'посадк\w*\s+(?:\w+\s+){0,2}детал|чужеродн|не\s+вписыва|(?:при|на)клеен|(?:при|на)леплен|'
+        r'колес\w*[^.;]*не касается (?:земл|поверхност)|посадк\w*\s+(?:\w+\s+){0,2}детал|чужеродн|не\s+вписыва|(?:при|на)клеен|(?:при|на)леплен|'
         r'интеграци\w*\s+(?:\w+\s+){0,2}(?:детал|част|компонент)|(?:детал|част|компонент)\w*\s+(?:\w+\s+){0,3}не\s+(?:сидят|держ)',
         query))
 
@@ -73,7 +73,7 @@ def action_query(task):
         return '' if preserve and not action else match.group(0)
     task = re.sub(r'[,;]([^,;.\n]*)', trailing_preservation, task)
     return re.sub(
-        r'(?:\b(?:preserve|preserving|keeping|keep(?!\s+(?:sculpting|modeling|working)\b)|without|no|skip|don[\'’]t|do\s+not)\b|'
+        r'(?:\b(?:preserve|preserving|keeping|keep(?!\s+(?:sculpting|modeling|working)\b)|without|no(?!\s+\w+[^.;\n]*\bis\s+broken\b)|skip|don[\'’]t|do\s+not)\b|'
         r'\b(?:сохрани(?:ть)?|не\s+меняя|без|кроме|не\s+(?:\w+(?:й|йте|ть)|созда\w*|модел\w*))\b)'
         r'[^.;\n]*?(?=[.;\n]|\b(?:but|then)\b|\band\s+(?:create|repair|edit|fix|build|rebind|model|sculpt|unwrap|bake|export|review|add|polish|refine|improve|transfer|project|extract|crop)\b|'
         r'\b(?:а|но|затем|потом)\b|\bи\s+(?:созда|сдела|исправ|поправ|перепривяз|развер|запек|экспорт|добав|улучш|перенес|спроецир|выреж)|$)',
@@ -126,7 +126,7 @@ def anime_modeling_route(query):
         r'(?:character|humanoid|avatar|person|head|face|body|hair|hairstyle)\b|'
         r'(?:созда|сдела|смодел|передел)\w*\s+'
         r'(?:(?:нов\w*|аниме|манга|чиби|стилизованн\w*)\s+)*'
-        r'(?:персонаж|гуманоид|аватар|голов|лиц|прич[её]ск|волос|кошкодевуш|кошкотян|котодевуш)\w*', query)
+        r'(?:персонаж|гуманоид|аватар|девуш|голов|лиц|прич[её]ск|волос|кошкодевуш|кошкотян|котодевуш)\w*', query)
     # A scene-creation verb can govern an asset list after a colon or conjunction.
     # Stage-only/read-only requests return before domain routing; preserve clauses
     # have already been removed. Mere style or character mentions still do not edit.
@@ -140,7 +140,7 @@ def anime_modeling_route(query):
         r'(?:(?:аниме|манга|текущ\w*|эт\w*)\s+)*'
         r'(?:пропорц|силуэт|геометр|лиц|голов|волос|прич[её]ск)\w*|блокаут|'
         r'(?:сглад|смягч|довед)\w*\s+(?:основн\w*\s+)?(?:форм|геометр|силуэт)\w*', query)
-    return bool(create or revise or scene_creation)
+    return bool(create or revise or scene_creation or re.search(r"исправ\w* .*пятн\w* .*лиц", query))
 
 
 def primary_geometry_revision(query):
@@ -168,15 +168,8 @@ def weapon_module_route(query):
         r'\bweapon\s+modules?\b|оружи|пушк|турел|бластер|винтовк|пистолет|дробовик|пул[её]м[её]т|миниган|'
         r'огнем[её]т|мином[её]т|ракетниц|ракетом[её]т|гранатом[её]т|рельсотрон|\bлазер\w*|плазмом[её]т|'
         r'плазменн\w*\s+(?:пушк|оруж|модул)', query)
-    # "a mech/car with two cannons": the weapon is an attribute; the host owner keeps it.
-    attribute = re.search(
-        r'(?:\b(?:robots?|mechs?|vehicles?|cars?|trucks?|tanks?|ships?|aircraft|characters?)|'
-        r'робот|\bмех\w*|машин\w*|танк\w*|корабл\w*|персонаж\w*)'
-        r'\W+(?:\w+\W+){0,4}?(?:with|armed|с|со|вооруж\w*)\b', query)
-    explicit = re.search(r'\bweapon\s+modules?\b|\bturret\s+heads?\b|оружейн\w*\s+модул|модул\w*\s+оруж', query)
-    if attribute and not explicit:
-        return False
-    return bool(domain and geometry_intent(query))
+    return bool(domain and geometry_intent(query) and not re.search(
+        r"^\s*(?:review|export|inspect|проверь|экспортируй)\b", query))
 
 
 def robot_modeling_route(query):
@@ -248,9 +241,21 @@ def _geometry_terms(query):
 
 def godot_routes(query):
     """Route Godot work to its owners; a bare mention keeps the asset owner."""
-    if not re.search(r'godot|годот|gdscript|\btscn\b',query): return []
+    if not re.search(r'godot|годот|gdscript|\btscn\b', query):
+        if re.search(r"\bheadless run\b.*\baction\b", query):
+            return ["godot-runtime-evidence"]
+        if re.search(r"\binput action\b.*\bphysics layer", query):
+            return ["godot-gameplay-implementation"]
+        if re.search(r"\breimport\b.*\b(?:wrapper|scene ownership)\b", query):
+            return ["godot-project"]
+        return []
     gameplay=re.search(r'\bgdscript\b|\b(?:input\s*(?:actions?|map)|signals?|gameplay|mechanics?|jump|dash|autoloads?|(?:collision|physics)\s+layers?|player\s+(?:controller|movement|script))\b|геймплей|механик|прыж|скрипт|сигнал|сло[йяе]\w*\s+(?:физик|коллиз)|input\s*action',query)
     evidence=re.search(r'\b(?:headless|parse\s+gate|scenario|smoke\s+test|runtime|playtest|capture|frames?|screenshots?|write-movie)\b|рантайм|сценари|скриншот|кадр|снимк|без\s+окна',query)
+    gameplay = gameplay or re.search(r"ручн\w* тормоз|двойн\w* нажати|управлени|автозагруз", query)
+    evidence = evidence or re.search(r"переворачива|опрокидыв|no scripts?.*broken|unused scripts?", query)
+    project = re.search(r"\b(?:ui|menus?|main scene|project settings|scene ownership|shared (?:godot )?resource)\b|меню|главн\w+ сцен|настройк\w* проект|автозагруз|структур\w* сцен", query)
+    if project and not (gameplay or evidence):
+        return ["godot-project"]
     if gameplay or evidence:
         query = re.sub(r"\banimations?\b|анимац\w*", "", query)
     asset=re.search(r'\b(?:glb|gltf|import(?:ed|s)?|skeleton|materials?|animations?|playback|assets?)\b|импорт|ассет|скелет|материал|анимац',query)
@@ -263,7 +268,7 @@ def godot_routes(query):
 
 def _route_task(task):
     query=task.strip().lower()
-    if artistic_review_route(query):
+    if artistic_review_route(action_query(query)):
         return ['verification']
     query=action_query(query)
     explicit=re.findall(r'\b(?:visual-reference-reconstruction|blender-(?:imported-asset-recovery|reference-surface-transfer|robot-mechanism-modeling|weapon-module|anime-character-modeling|posteffects-polishing|rigging-skinning|animation|export-validation|character-modeling|architecture-environment|environment-assets|roads-infrastructure|props|destruction-assets|vehicle-modeling|product-electronics-modeling|vegetation|sculpting)|godot-(?:asset-integration|gameplay-implementation|runtime-evidence))\b',query)
@@ -293,7 +298,7 @@ def _route_task(task):
     # words such as "controller" or "ramp".
     if godot and 'godot-asset-integration' not in godot and not re.search(r'blender|блендер|glb|gltf',query):
         return list(dict.fromkeys(routes))
-    if re.search(r'weight|skinning|rebind|rigging|вес[аоы]?\b|привяз|скиннинг|(?:create|repair|edit|fix|build) (?:the |an? )?(?:rig|armature|skeleton)|(?:созда|исправ|поправ|постро)\w*\s+(?:(?:нов\w*|эт\w*|текущ\w*)\s+)*(?:rig\b|риг\w*|арматур\w*|скелет\w*)',query): routes.append('blender-rigging-skinning')
+    if re.search(r'зариг|риг\s+для\b|\brig\s+it\b|weight|skinning|rebind|rigging|вес[аоы]?\b|привяз|скиннинг|(?:create|repair|edit|fix|build) (?:the |an? )?(?:rig|armature|skeleton)|(?:созда|исправ|поправ|постро)\w*\s+(?:(?:нов\w*|эт\w*|текущ\w*)\s+)*(?:rig\b|риг\w*|арматур\w*|скелет\w*)',query): routes.append('blender-rigging-skinning')
     if (not godot or re.search(r"blender|блендер|анимиру|\\banimate\\b", query)) and re.search(r'(?:add|create|edit|fix|author|correct|bake).*\b(?:action|animation|clip|motion)|\banimate\b|анимиру|(?:добав|созда|исправ|запек).*анимац|loop|root motion|цикл',query): routes.append('blender-animation')
     recovery_redesign = re.search(
         r'\b(?:silhouette|proportions?|redesign|remodel|rebuild)\b|силуэт|пропорц|перестро|передел', query)
@@ -321,19 +326,30 @@ def _route_task(task):
         r'(?:созда|сдела|смодел|постро|передел|переработ)\w*\s+(?!(?:ретополог|uv|материал|текстур|разв[её]ртк|свечени|гряз|пот[её]ртост|декал|логотип|перенос))',query):
         return list(dict.fromkeys(routes))
     geometry = _geometry_terms(query)
-    if re.search(r'\b(?:building|buildings|house|houses|architecture|architectural|facade|façade|roof|modular\s+(?:building|architecture|kit|wall)|wall\s+module|floor\s+module|building\s+blockout)\b|здани|\bдом(?:ик\w*|а|у|ом|е)?\b|постройк|архитект|фасад|крыш(?:а|и|у|ей|е)\b|модульн.*(?:здани|дом|стен)',geometry): routes.append('blender-architecture-environment')
+    if re.search(r'гараж|\bgarages?\b|\b(?:building|buildings|house|houses|architecture|architectural|facade|façade|roof|modular\s+(?:building|architecture|kit|wall)|wall\s+module|floor\s+module|building\s+blockout)\b|здани|\bдом(?:ик\w*|а|у|ом|е)?\b|постройк|архитект|фасад|крыш(?:а|и|у|ей|е)\b|модульн.*(?:здани|дом|стен)',geometry): routes.append('blender-architecture-environment')
     if re.search(r'\b(?:environment\s+assets?|street\s+furniture|site\s+fixtures?|bench(?:es)?|street\s*lamps?|lamp\s*posts?|bollards?|hydrants?|litter\s*bins?|trash\s*bins?|bike\s*racks?|planters?|fence\s+panels?|railing\s+panels?|(?:traffic|roadside)\s+barriers?|road\s+signs?|street\s+signs?|standalone\s+signs?)\b|скамейк|скамь|\bзабор\w*|уличн.*фонар|фонарн.*столб|урн(?:а|ы|у|ой)?\b|боллард|гидрант|велопарков|заборн.*секц|секц.*забор|огражд.*секц',query): routes.append('blender-environment-assets')
     if re.search(r'\b(?:road|roads|street\s+surface|sidewalks?|pavements?|curbs?|kerbs?|gutters?|medians?|crosswalks?|pedestrian\s+crossing|paths?|trails?|road\s+shoulders?|intersections?|roundabouts?|ramps?|roadways?|lane\s+network)\b|дорог|тротуар|бордюр|поребрик|обочин|пешеходн.*переход|переход.*дорог|перекр[её]ст|тропин|дорожк|медиан|разделительн.*полос|съезд|рамп',geometry): routes.append('blender-roads-infrastructure')
-    if re.search(r'\b(?:prop|props|furniture|(?:dining\s+|office\s+)?chairs?|stools?|tables?|shel(?:f|ves)|shelving|cabinets?|crates?|toolbox(?:es)?|tool\s+prop|wrench|hammer|bottle|book|clutter|decor|hand[- ]?held\s+(?:object|prop)|interior\s+prop|set[- ]?dressing\s+prop)\b|реквизит|мебел|стул|табурет|стол(?:ик|а|у|ом)?\b|полк(?:а|и|у|ой)?\b|шкаф|ящик|инструмент|молоток|гаечн.*ключ|бутылк|книг|декор|интерьерн.*проп|ручн.*предмет|мелк.*проп',query): routes.append('blender-props')
-    if re.search(r'\b(?:car|cars|vehicle|vehicles|truck|trucks|van|vans|bus|buses|motorcycles?|motorbikes?|scooters?|trailers?|bicycles?|bikes?|carts?|wheelbase|wheel\s+arch|vehicle\s+wheel|vehicle\s+tire|vehicle\s+tyre)\b|автомоб|грузовик|фургон|автобус|мотоцикл|скутер|прицеп|кол[её]сн.*(?:техник|транспорт|машин)',query): routes.append('blender-vehicle-modeling')
+    if re.search(r'\bбоч(?:к|ек)|\bbarrels?\b|\b(?:prop|props|furniture|(?:dining\s+|office\s+)?chairs?|stools?|tables?|shel(?:f|ves)|shelving|cabinets?|crates?|toolbox(?:es)?|tool\s+prop|wrench|hammer|bottle|book|clutter|decor|hand[- ]?held\s+(?:object|prop)|interior\s+prop|set[- ]?dressing\s+prop)\b|реквизит|мебел|стул|табурет|стол(?:ик|а|у|ом)?\b|полк(?:а|и|у|ой)?\b|шкаф|ящик|инструмент|молоток|гаечн.*ключ|бутылк|книг|декор|интерьерн.*проп|ручн.*предмет|мелк.*проп',query): routes.append('blender-props')
+    vehicle_creation = geometry_intent(query) and not re.search(r"\blods?\b", query) and re.search(
+        r'\b(?:машин(?!ист)|танк|бронетехник|броневик|багги|вездеход|гусеничн|седан|трактор)|'
+        r'\b(?:tanks?|buggy|buggies|armou?red|tracked|sedans?|tractors?)\b', query)
+    if vehicle_creation or re.search(r'\b(?:car|cars|vehicle|vehicles|truck|trucks|van|vans|bus|buses|motorcycles?|motorbikes?|scooters?|trailers?|bicycles?|bikes?|carts?|wheelbase|wheel\s+arch|vehicle\s+wheel|vehicle\s+tire|vehicle\s+tyre)\b|автомоб|грузовик|фургон|автобус|мотоцикл|скутер|прицеп|кол[её]сн.*(?:техник|транспорт|машин)',query): routes.append('blender-vehicle-modeling')
     if re.search(r'\b(?:consumer\s+electronics?|electronic\s+device|appliance|microwave|kettle|coffee\s+machine|vacuum\s+cleaner|computer|desktop\s+pc|monitor|television|\btv\b|game\s+console|console\s+device|router|keyboard|gamepad|controller|radio\s+device|speaker\s+device|camera\s+device|digital\s+device|product\s+device)\b|бытов.*техник|электрон.*устройств|цифров.*техник|компьютер|монитор|телевизор|приставк|микроволнов|чайник|кофемашин|пылесос|роутер|клавиатур|геймпад|контроллер|радиопри[её]м|колонк.*(?:аудио|электрон)',query): routes.append('blender-product-electronics-modeling')
     if re.search(r'\bradios?\b',query) and re.search(r'\b(?:ports?|controls?|enclosure|connectors?|vents?)\b',query):
         routes.append('blender-product-electronics-modeling')
     if re.search(r'\b(?:vegetation|foliage|tree|trees|sapling|saplings|shrub|shrubs|bush|bushes|grass|grasses|flower|flowers|vine|vines|reed|reeds|leaf\s+cluster|foliage\s+cluster|grass\s+patch|plants|potted\s+plant|plant\s+(?:asset|model|cluster|family))\b|растительн|дерев(?:о|ья|ьев|ьями)|сажен|куст|трав(?:а|ы|у|ой)|цвет(?:ок|ы|ов|ами)|листв|лоз(?:а|ы|у|ой)|камыш|тростник',query): routes.append('blender-vegetation')
     if re.search(r'\b(?:sculpt|sculpting|sculpted|dyntopo|dynamic\s+topology|voxel\s+remesh|multires(?:olution)?|face\s+sets?|sculpt\s+mask|clay\s+brush|crease\s+brush)\b|скульпт|скульптинг|динтопо|динамич.*тополог|воксельн.*ремеш|мультирез|мультирес',query): routes.append('blender-sculpting')
+    animal = geometry_intent(query) and re.search(
+        r"\b(?:животн|звер[ьяеи]|кот(?:а|у|ом|ы|ов|ёнок|енка)?\b|кош(?:к|ек)|собак|п[её]с\b|лис(?:а|у|иц|ы|ой)|"
+        r"волк|медвед|птиц|кон[ьяю]\b|лошад|ящер|дракон|существ(?:о|а|у|ом)\b|четвероног)|"
+        r"\b(?:quadrupeds?|animals?|creatures?|cats?|dogs?|fox(?:es)?|wol(?:f|ves)|bears?|birds?|horses?|"
+        r"dragons?|anthropomorphic|furry|pets?)\b", query)
+    if animal:
+        routes.append("blender-animal-anthropomorphic-modeling")
     anime = anime_modeling_route(query)
     if anime: routes.append("blender-anime-character-modeling")
-    robot = robot_modeling_route(query)
+    robot = robot_modeling_route(query) or (geometry_intent(query) and re.search(
+        r"брон\w* для робот|armou?r for (?:a |the )?robot", query))
     if robot: routes.append('blender-robot-mechanism-modeling')
     weapon = weapon_module_route(query)
     if weapon: routes.append('blender-weapon-module')
@@ -343,7 +359,7 @@ def _route_task(task):
                                    r'(?:созда|сдела|смодел|передел)\w*\s+'
                                    r'(?:(?:модель|3d|[а-яё]+(?:ого|ую|ый|ий|ой|ые|ое|ных|ный|кого))\s+)*'
                                    r'(?:персонаж|гуманоид|боец|аватар)', query)
-    if not anime and not robot and not weapon and (character_creation or human_form_creation(query) or re.search(r'(?:character|humanoid|fighter|person|персонаж|гуманоид|боец).*?(?:blockout|remodel|proportion|silhouette|geometry|mesh|блокаут|пропорц|силуэт|геометр|меш)|(?:blockout|remodel|proportion|silhouette|блокаут|пропорц|силуэт).*?(?:character|humanoid|fighter|person|персонаж|гуманоид|боец)',query)): routes.append('blender-character-modeling')
+    if not animal and not anime and not robot and not weapon and (character_creation or human_form_creation(query) or re.search(r'(?:character|humanoid|fighter|person|персонаж|гуманоид|боец).*?(?:blockout|remodel|proportion|silhouette|geometry|mesh|блокаут|пропорц|силуэт|геометр|меш)|(?:blockout|remodel|proportion|silhouette|блокаут|пропорц|силуэт).*?(?:character|humanoid|fighter|person|персонаж|гуманоид|боец)',query)): routes.append('blender-character-modeling')
     if not routes:
         if re.search(r'review|diagnos|deform|looks wrong|проверь|деформац',query): return ['verification']
         return ['blender-pipeline'] if re.search(r'blender|asset|mesh|task|блендер|ассет|меш|задач', query) else []
@@ -381,7 +397,15 @@ def route_task(task, *, root=ROOT):
     if phases: return list(dict.fromkeys(o for phase in phases for o in phase))
     query = action_query(task)
     if re.fullmatch(r'(?:tools[_ -]?c\s+)?agent\s+vision',query):return ['verification']
-    if re.search(r'\btools[_ -]?c\b',query) and re.search(r'architect|архитектур',query) and re.search(r'review|audit|ревью|аудит',query):
+    if re.search(r"\b(?:project profile|профиль проекта)\b.*(?:contract|checker|контракт)", query):
+        return ["contracts-lint", "project-audit"]
+    if re.search(r"(?:tools[_ -]?c|checker|валидатор).*(?:contract rule|l1 rule|правил\w* контракт)", query):
+        return ["contracts-lint"]
+    if re.search(r"(?:сравн\w*|compare)\b.*(?:референс|reference|before and after)|"
+                 r"check whether.*(?:runtime|regress)|claim.*(?:looks|plays).*correctly", query):
+        return ["verification"]
+    if (re.search(r'\btools[_ -]?c\b',query) and re.search(r'review|audit|ревью|аудит|обзор',query)
+            or re.search(r"состояни\w* проект|audit .*project|connect .*repository to tools[_ -]?c", query)):
         return ['project-audit']
     visual = bool(re.search(r'\b(?:images?|references?|blueprints?|photos?|multiview|multi-view)\b|'
                             r'референс|изображени|картинк|черт[её]ж|фото', query))
@@ -392,6 +416,9 @@ def route_task(task, *, root=ROOT):
     if visual and analysis and not geometry_intent(query) and not surface_transfer_route(query):
         return ['visual-reference-reconstruction']
     owners = _route_task(task)
+    if any(o.startswith("godot-") for o in owners) and re.search(
+            r"\b(?:looks wrong|is accepted|visual acceptance)\b", query):
+        owners.append("verification")
     if assembly_fit_route(query):
         # Diagnosis leads; a requested repair keeps its domain owner beside it.
         rest = [o for o in owners if o not in ('verification', 'blender-assembly-fit')]
@@ -399,9 +426,15 @@ def route_task(task, *, root=ROOT):
                   else [*rest, 'blender-assembly-fit', *(['verification'] if 'verification' in owners else [])])
     if visual and analysis and owners in ([], ['blender-pipeline']):
         return ['visual-reference-reconstruction']
-    for lead in ('blender-weapon-module', 'blender-robot-mechanism-modeling'):
-        if lead in owners:
-            owners = [lead, *[o for o in owners if o != lead]]
+    module = "blender-weapon-module"
+    host = next((name for name in ("blender-robot-mechanism-modeling", "blender-vehicle-modeling")
+                 if name in owners), None)
+    if module in owners:
+        module_only = re.search(r"\bfor (?:the |a )?(?:car|vehicle|robot|mech)\b|для (?:машин|робот|танк)", query)
+        leaders = [host, module] if host and not module_only else [module]
+    else:
+        leaders = [host] if host == "blender-robot-mechanism-modeling" else []
+    owners = leaders + [o for o in owners if o not in leaders]
     domain = any(o.endswith('modeling') or o in {
         'blender-props', 'blender-architecture-environment', 'blender-environment-assets',
         'blender-roads-infrastructure', 'blender-vegetation', 'blender-sculpting',
