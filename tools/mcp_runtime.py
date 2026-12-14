@@ -234,11 +234,25 @@ def imported_asset_recovery_route(query):
     return bool(action and (source and (problem or separation or generic) or mesh and (separation or problem)))
 
 
+def _geometry_terms(query):
+    """Keep roof and ramp nouns scoped to their own clause."""
+    clauses = re.split(r"[.;\n]", query)
+    for i, clause in enumerate(clauses):
+        if re.search(r"\b(?:cars?|trucks?|vehicles?|tanks?|buggy|машин(?!ист)|автомоб|грузовик|танк|багги|бронев)", clause):
+            clause = re.sub(r"\broofs?\b|\bкрыш\w*", "", clause)
+        if not geometry_intent(clause) and not re.search(r"\b(?:edit|repair|fix)\b|исправ|поправ|измени", clause):
+            clause = re.sub(r"\bramps?\b|\b(?:рамп|съезд)\w*", "", clause)
+        clauses[i] = clause
+    return " ".join(clauses)
+
+
 def godot_routes(query):
     """Route Godot work to its owners; a bare mention keeps the asset owner."""
     if not re.search(r'godot|годот|gdscript|\btscn\b',query): return []
     gameplay=re.search(r'\bgdscript\b|\b(?:input\s*(?:actions?|map)|signals?|gameplay|mechanics?|jump|dash|autoloads?|(?:collision|physics)\s+layers?|player\s+(?:controller|movement|script))\b|геймплей|механик|прыж|скрипт|сигнал|сло[йяе]\w*\s+(?:физик|коллиз)|input\s*action',query)
     evidence=re.search(r'\b(?:headless|parse\s+gate|scenario|smoke\s+test|runtime|playtest|capture|frames?|screenshots?|write-movie)\b|рантайм|сценари|скриншот|кадр|снимк|без\s+окна',query)
+    if gameplay or evidence:
+        query = re.sub(r"\banimations?\b|анимац\w*", "", query)
     asset=re.search(r'\b(?:glb|gltf|import(?:ed|s)?|skeleton|materials?|animations?|playback|assets?)\b|импорт|ассет|скелет|материал|анимац',query)
     routes=[]
     if gameplay and not (asset and not re.search(r'\bgdscript\b|скрипт',query)): routes.append('godot-gameplay-implementation')
@@ -280,7 +294,7 @@ def _route_task(task):
     if godot and 'godot-asset-integration' not in godot and not re.search(r'blender|блендер|glb|gltf',query):
         return list(dict.fromkeys(routes))
     if re.search(r'weight|skinning|rebind|rigging|вес[аоы]?\b|привяз|скиннинг|(?:create|repair|edit|fix|build) (?:the |an? )?(?:rig|armature|skeleton)|(?:созда|исправ|поправ|постро)\w*\s+(?:(?:нов\w*|эт\w*|текущ\w*)\s+)*(?:rig\b|риг\w*|арматур\w*|скелет\w*)',query): routes.append('blender-rigging-skinning')
-    if re.search(r'(?:add|create|edit|fix|author|correct|bake).*\b(?:action|animation|clip|motion)|\banimate\b|анимиру|(?:добав|созда|исправ|запек).*анимац|loop|root motion|цикл',query): routes.append('blender-animation')
+    if (not godot or re.search(r"blender|блендер|анимиру|\\banimate\\b", query)) and re.search(r'(?:add|create|edit|fix|author|correct|bake).*\b(?:action|animation|clip|motion)|\banimate\b|анимиру|(?:добав|созда|исправ|запек).*анимац|loop|root motion|цикл',query): routes.append('blender-animation')
     recovery_redesign = re.search(
         r'\b(?:silhouette|proportions?|redesign|remodel|rebuild)\b|силуэт|пропорц|перестро|передел', query)
     new_recovery_geometry = re.search(
@@ -306,9 +320,10 @@ def _route_task(task):
         r'\b(?:create|build|model|remodel|redesign|rework)\s+(?!(?:(?:an?|the)\s+)?(?:retopo|uv|material|texture|normal\s+map|bake|glow|emission|dirt|weathering|surface\s+crack|decal|logo|graphic|pattern|reference\s+surface\s+transfer))|'
         r'(?:созда|сдела|смодел|постро|передел|переработ)\w*\s+(?!(?:ретополог|uv|материал|текстур|разв[её]ртк|свечени|гряз|пот[её]ртост|декал|логотип|перенос))',query):
         return list(dict.fromkeys(routes))
-    if re.search(r'\b(?:building|buildings|house|houses|architecture|architectural|facade|façade|roof|modular\s+(?:building|architecture|kit|wall)|wall\s+module|floor\s+module|building\s+blockout)\b|здани|\bдом(?:ик\w*|а|у|ом|е)?\b|постройк|архитект|фасад|крыш(?:а|и|у|ей|е)\b|модульн.*(?:здани|дом|стен)',query): routes.append('blender-architecture-environment')
+    geometry = _geometry_terms(query)
+    if re.search(r'\b(?:building|buildings|house|houses|architecture|architectural|facade|façade|roof|modular\s+(?:building|architecture|kit|wall)|wall\s+module|floor\s+module|building\s+blockout)\b|здани|\bдом(?:ик\w*|а|у|ом|е)?\b|постройк|архитект|фасад|крыш(?:а|и|у|ей|е)\b|модульн.*(?:здани|дом|стен)',geometry): routes.append('blender-architecture-environment')
     if re.search(r'\b(?:environment\s+assets?|street\s+furniture|site\s+fixtures?|bench(?:es)?|street\s*lamps?|lamp\s*posts?|bollards?|hydrants?|litter\s*bins?|trash\s*bins?|bike\s*racks?|planters?|fence\s+panels?|railing\s+panels?|(?:traffic|roadside)\s+barriers?|road\s+signs?|street\s+signs?|standalone\s+signs?)\b|скамейк|скамь|\bзабор\w*|уличн.*фонар|фонарн.*столб|урн(?:а|ы|у|ой)?\b|боллард|гидрант|велопарков|заборн.*секц|секц.*забор|огражд.*секц',query): routes.append('blender-environment-assets')
-    if re.search(r'\b(?:road|roads|street\s+surface|sidewalks?|pavements?|curbs?|kerbs?|gutters?|medians?|crosswalks?|pedestrian\s+crossing|paths?|trails?|road\s+shoulders?|intersections?|roundabouts?|ramps?|roadways?|lane\s+network)\b|дорог|тротуар|бордюр|поребрик|обочин|пешеходн.*переход|переход.*дорог|перекр[её]ст|тропин|дорожк|медиан|разделительн.*полос|съезд|рамп',query): routes.append('blender-roads-infrastructure')
+    if re.search(r'\b(?:road|roads|street\s+surface|sidewalks?|pavements?|curbs?|kerbs?|gutters?|medians?|crosswalks?|pedestrian\s+crossing|paths?|trails?|road\s+shoulders?|intersections?|roundabouts?|ramps?|roadways?|lane\s+network)\b|дорог|тротуар|бордюр|поребрик|обочин|пешеходн.*переход|переход.*дорог|перекр[её]ст|тропин|дорожк|медиан|разделительн.*полос|съезд|рамп',geometry): routes.append('blender-roads-infrastructure')
     if re.search(r'\b(?:prop|props|furniture|(?:dining\s+|office\s+)?chairs?|stools?|tables?|shel(?:f|ves)|shelving|cabinets?|crates?|toolbox(?:es)?|tool\s+prop|wrench|hammer|bottle|book|clutter|decor|hand[- ]?held\s+(?:object|prop)|interior\s+prop|set[- ]?dressing\s+prop)\b|реквизит|мебел|стул|табурет|стол(?:ик|а|у|ом)?\b|полк(?:а|и|у|ой)?\b|шкаф|ящик|инструмент|молоток|гаечн.*ключ|бутылк|книг|декор|интерьерн.*проп|ручн.*предмет|мелк.*проп',query): routes.append('blender-props')
     if re.search(r'\b(?:car|cars|vehicle|vehicles|truck|trucks|van|vans|bus|buses|motorcycles?|motorbikes?|scooters?|trailers?|bicycles?|bikes?|carts?|wheelbase|wheel\s+arch|vehicle\s+wheel|vehicle\s+tire|vehicle\s+tyre)\b|автомоб|грузовик|фургон|автобус|мотоцикл|скутер|прицеп|кол[её]сн.*(?:техник|транспорт|машин)',query): routes.append('blender-vehicle-modeling')
     if re.search(r'\b(?:consumer\s+electronics?|electronic\s+device|appliance|microwave|kettle|coffee\s+machine|vacuum\s+cleaner|computer|desktop\s+pc|monitor|television|\btv\b|game\s+console|console\s+device|router|keyboard|gamepad|controller|radio\s+device|speaker\s+device|camera\s+device|digital\s+device|product\s+device)\b|бытов.*техник|электрон.*устройств|цифров.*техник|компьютер|монитор|телевизор|приставк|микроволнов|чайник|кофемашин|пылесос|роутер|клавиатур|геймпад|контроллер|радиопри[её]м|колонк.*(?:аудио|электрон)',query): routes.append('blender-product-electronics-modeling')

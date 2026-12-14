@@ -58,3 +58,11 @@ class RoutingTests(unittest.TestCase):
             self.assertNotIn("glb", query)
             self.assertIn("сигнал", query)
             self.assertEqual(m.route_task(query), ["godot-gameplay-implementation"])
+
+    def test_domain_boundaries(self):
+        for prompt, owner in (("Добавь в Godot сигнал окончания анимации", "blender-animation"),
+                              ("Почему машина на рампе?", "blender-roads-infrastructure"),
+                              ("Сделай машину на крыше", "blender-architecture-environment")):
+            self.assertNotIn(owner, m.route_task(prompt))
+        self.assertIn("blender-architecture-environment", m.route_task("Сделай машину. Сделай крышу дома."))
+        self.assertIn("blender-roads-infrastructure", m.route_task("Смоделируй рампу"))
