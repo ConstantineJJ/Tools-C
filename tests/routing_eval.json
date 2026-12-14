@@ -1,0 +1,265 @@
+[
+  {
+    "prompt": "Добавь прыжок в Godot",
+    "required": [
+      "godot-gameplay-implementation"
+    ],
+    "forbidden": []
+  },
+  {
+    "prompt": "Добавь прыжок в Godot. Не экспортируй GLB.",
+    "required": [
+      "godot-gameplay-implementation"
+    ],
+    "forbidden": [
+      "blender-export-validation",
+      "godot-asset-integration"
+    ]
+  },
+  {
+    "prompt": "Добавь прыжок в Godot. Не делай экспорт GLB.",
+    "required": [
+      "godot-gameplay-implementation"
+    ],
+    "forbidden": [
+      "blender-export-validation"
+    ]
+  },
+  {
+    "prompt": "Добавь в Godot сигнал окончания анимации",
+    "required": [
+      "godot-gameplay-implementation"
+    ],
+    "forbidden": [
+      "blender-animation"
+    ]
+  },
+  {
+    "prompt": "В Godot добавь ручной тормоз по двойному нажатию",
+    "required": [
+      "godot-gameplay-implementation"
+    ],
+    "forbidden": []
+  },
+  {
+    "prompt": "Добавь в Godot прыжок игроку и проверь сценарием",
+    "required": [
+      "godot-gameplay-implementation",
+      "godot-runtime-evidence"
+    ],
+    "forbidden": []
+  },
+  {
+    "prompt": "Почему машина в Godot переворачивается на рампе?",
+    "required": [],
+    "forbidden": [
+      "blender-roads-infrastructure"
+    ],
+    "any_of": [
+      "godot-runtime-evidence",
+      "godot-gameplay-implementation"
+    ]
+  },
+  {
+    "prompt": "Сделай UI меню в Godot",
+    "required": [],
+    "forbidden": [
+      "godot-asset-integration"
+    ],
+    "any_of": [
+      "godot-project",
+      "godot-gameplay-implementation"
+    ]
+  },
+  {
+    "prompt": "Экспортируй машину в GLB и проверь в Godot",
+    "required": [
+      "blender-export-validation",
+      "godot-asset-integration"
+    ],
+    "forbidden": []
+  },
+  {
+    "prompt": "Создай в Blender кота по референсу",
+    "required": [
+      "visual-reference-reconstruction",
+      "blender-animal-anthropomorphic-modeling"
+    ],
+    "forbidden": []
+  },
+  {
+    "prompt": "Смоделируй кота",
+    "required": [
+      "blender-animal-anthropomorphic-modeling"
+    ],
+    "forbidden": []
+  },
+  {
+    "prompt": "Create an anthropomorphic cat",
+    "required": [
+      "blender-animal-anthropomorphic-modeling"
+    ],
+    "forbidden": [
+      "blender-character-modeling"
+    ]
+  },
+  {
+    "prompt": "Сделай модель танка для RockMind",
+    "required": [
+      "blender-vehicle-modeling"
+    ],
+    "forbidden": []
+  },
+  {
+    "prompt": "Make a combat buggy",
+    "required": [
+      "blender-vehicle-modeling"
+    ],
+    "forbidden": []
+  },
+  {
+    "prompt": "Сделай машину с пулемётом",
+    "required": [
+      "blender-vehicle-modeling",
+      "blender-weapon-module"
+    ],
+    "forbidden": [],
+    "ordered": true
+  },
+  {
+    "prompt": "Смоделируй боевую машину с пушкой на крыше",
+    "required": [
+      "blender-vehicle-modeling",
+      "blender-weapon-module"
+    ],
+    "forbidden": [
+      "blender-architecture-environment"
+    ],
+    "ordered": true
+  },
+  {
+    "prompt": "Create a vehicle with a turret cannon",
+    "required": [
+      "blender-vehicle-modeling",
+      "blender-weapon-module"
+    ],
+    "forbidden": [],
+    "ordered": true
+  },
+  {
+    "prompt": "Сделай танк с гусеницами и башней с пушкой",
+    "required": [
+      "blender-vehicle-modeling",
+      "blender-weapon-module"
+    ],
+    "forbidden": [],
+    "ordered": true
+  },
+  {
+    "prompt": "Сделай лазерную турель",
+    "required": [
+      "blender-weapon-module"
+    ],
+    "forbidden": []
+  },
+  {
+    "prompt": "Сделай риг для робота-паука",
+    "required": [
+      "blender-rigging-skinning"
+    ],
+    "forbidden": []
+  },
+  {
+    "prompt": "Create a robot from this reference image, then rig it, then animate it, then export GLB",
+    "required": [
+      "blender-rigging-skinning",
+      "blender-animation",
+      "blender-export-validation"
+    ],
+    "forbidden": []
+  },
+  {
+    "prompt": "Сделай броню для робота",
+    "required": [
+      "blender-robot-mechanism-modeling"
+    ],
+    "forbidden": []
+  },
+  {
+    "prompt": "Колесо выглядит приклеенным к корпусу",
+    "required": [
+      "blender-assembly-fit",
+      "verification"
+    ],
+    "forbidden": []
+  },
+  {
+    "prompt": "Колесо машины не касается земли",
+    "required": [
+      "blender-assembly-fit"
+    ],
+    "forbidden": []
+  },
+  {
+    "prompt": "Сравни модель с референсом",
+    "required": [
+      "verification"
+    ],
+    "forbidden": []
+  },
+  {
+    "prompt": "Исправь тёмное пятно на аниме лице",
+    "required": [
+      "blender-anime-character-modeling"
+    ],
+    "forbidden": []
+  },
+  {
+    "prompt": "Сделай аниме девушку по референсу и перенеси лицо с картинки",
+    "required": [
+      "blender-anime-character-modeling",
+      "blender-reference-surface-transfer"
+    ],
+    "forbidden": []
+  },
+  {
+    "prompt": "Сделай ревью моих Tools_C",
+    "required": [
+      "project-audit"
+    ],
+    "forbidden": []
+  },
+  {
+    "prompt": "Почини импортированную модель из Tripo: дыры и сломанные нормали",
+    "required": [
+      "blender-imported-asset-recovery"
+    ],
+    "forbidden": []
+  },
+  {
+    "prompt": "Сделай бочку",
+    "required": [
+      "blender-props"
+    ],
+    "forbidden": []
+  },
+  {
+    "prompt": "Сделай гараж для RockMind",
+    "required": [
+      "blender-architecture-environment"
+    ],
+    "forbidden": []
+  },
+  {
+    "prompt": "Сделай LOD для машины",
+    "required": [],
+    "forbidden": [],
+    "candidates": 1
+  },
+  {
+    "prompt": "Создай камни и скалы для локации",
+    "required": [],
+    "forbidden": [],
+    "candidates": 1
+  }
+]

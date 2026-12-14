@@ -1,0 +1,52 @@
+"""The complete appendix A plus independent activation and clause checks."""
+import json
+from pathlib import Path
+import sys
+import unittest
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent / "tools"))
+import mcp_runtime as m
+
+
+def records(name):
+    return json.loads((HERE / name).read_text(encoding="utf-8"))
+
+
+class RoutingTests(unittest.TestCase):
+    def test_appendix(self):
+        cases = records("routing_eval.json")
+        self.assertEqual(len({case["prompt"] for case in cases}), 33)
+        for case in cases:
+            prompt = case["prompt"]
+            with self.subTest(prompt=prompt):
+                result = m.route_task(prompt)
+                must = set(case["required"])
+                self.assertLessEqual(must, set(result))
+                self.assertFalse(set(case["forbidden"]).intersection(result), result)
+                if "any_of" in case:
+                    self.assertTrue(set(case["any_of"]).intersection(result), result)
+                if "allowed_extra" in case:
+                    self.assertLessEqual(set(result) - must, set(case["allowed_extra"]))
+                if case.get("ordered"):
+                    self.assertEqual([x for x in result if x != "visual-reference-reconstruction"][:2],
+                                     case["required"])
+                if case.get("candidates"):
+                    response = m.context(m.ROOT, prompt)
+                    self.assertFalse(response["ok"])
+                    self.assertTrue(response["clarify"])
+                    self.assertEqual(response["skills"], [])
+                    self.assertTrue(1 <= len(response["candidates"]) <= 3)
+                    self.assertTrue(all(c["reason"] for c in response["candidates"]))
+
+    def test_core(self):
+        for case in records("core_activation_cases.json")["cases"]:
+            for key, positive in (("should_trigger", True), ("should_not_trigger", False)):
+                for prompt in case[key]:
+                    with self.subTest(prompt=prompt):
+                        result = m.route_task(prompt)
+                        self.assertEqual(case["skill"] in result, positive, result)
+            edge = case["edge"]
+            if not edge.get("needs_context"):
+                with self.subTest(prompt=edge["prompt"]):
+                    self.assertLessEqual(set(edge["expected"]), set(m.route_task(edge["prompt"])))

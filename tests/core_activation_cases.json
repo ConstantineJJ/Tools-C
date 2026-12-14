@@ -1,5 +1,5 @@
 {
-  "purpose": "Manual activation evaluation for the four non-Blender canonical skills. Cases identify the primary owner; companion skills may also apply. Present prompts without expected routes, then compare. Integrity tests do not measure model activation.",
+  "purpose": "Core routing and manual activation cases. Project-dependent edge cases require a real project profile.",
   "cases": [
     {
       "skill": "contracts-lint",
@@ -53,7 +53,8 @@
         "expected": [
           "project-audit"
         ],
-        "reason": "Current consumers and profile must establish which statement is active."
+        "reason": "Current consumers and profile must establish which statement is active.",
+        "needs_context": true
       }
     },
     {
@@ -109,7 +110,8 @@
           "godot-gameplay-implementation",
           "godot-runtime-evidence"
         ],
-        "reason": "One owner writes the behavior; the evidence owner proves it with an input scenario."
+        "reason": "One owner writes the behavior; the evidence owner proves it with an input scenario.",
+        "needs_context": true
       }
     },
     {
