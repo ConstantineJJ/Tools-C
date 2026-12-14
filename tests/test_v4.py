@@ -318,6 +318,31 @@ class V4Test(unittest.TestCase):
                     self.assertEqual(channel['path'],'pointer'); self.assertEqual(channel['pointer'],pointer)
                     self.assertTrue(channel['target'].endswith(leaf)); self.assertEqual((channel['start'],channel['end']),(0,1))
 
+    def test_pointer_lights_cameras_and_cutoff(self):
+        doc = dict(extensions=dict(KHR_lights_punctual=dict(lights=[dict(name="Key")])),
+                   cameras=[dict(name="Main")], materials=[dict(name="Surface")])
+        for prefix, leaves in (("/extensions/KHR_lights_punctual/lights/0/",
+                                ["color", "intensity", "range", "spot/innerConeAngle", "spot/outerConeAngle"]),
+                               ("/cameras/0/perspective/", ["yfov", "znear", "zfar"]),
+                               ("/materials/0/", ["alphaCutoff"])):
+            for leaf in leaves:
+                with self.subTest(path=prefix + leaf):
+                    label, width = glb_inspect.resolve_pointer(doc, prefix + leaf)
+                    self.assertTrue(label.endswith(leaf.split("/")[-1]))
+                    self.assertEqual(width, 3 if leaf == "color" else 1)
+        with self.assertRaises(ValueError):
+            glb_inspect.resolve_pointer(doc, "/extensions/KHR_lights_punctual/lights/1/range")
+
+    def test_malformed_primitives(self):
+        doc, binary = glb_inspect.parse(glb())
+        with tempfile.TemporaryDirectory() as work:
+            for primitives in ("bad", ["bad"], [{"attributes": "POSITION"}]):
+                doc["meshes"][0]["primitives"] = primitives
+                path = Path(work) / "bad.glb"
+                path.write_bytes(glb(doc, binary))
+                with self.assertRaises(ValueError):
+                    glb_inspect.inspect(path)
+
     def test_glb_rejects_bad_pointer_animation(self):
         bad=[dict(pointer='/materials/3/emissiveFactor'),dict(pointer='/materials/0/emissiveFactor',width='SCALAR'),
              dict(pointer='/materials/0/alphaCutoffX'),dict(pointer='materials/0/emissiveFactor'),dict(used=False)]
