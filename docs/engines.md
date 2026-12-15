@@ -31,7 +31,11 @@ Each executed probe records the resolved executable, version, resolution source,
 exact command, exit code, log and observed marker/error evidence in JSON stdout.
 Capture stdout to preserve machine-readable evidence. Full logs default to the
 ignored `.local/engine/`; use `--logs` for separate runs. Version queries time out
-after 15 seconds per candidate, probes after 120 seconds.
+after 15 seconds per candidate; probes default to 120 seconds (scripted scenarios
+use 300 seconds). Set `--import-timeout SECONDS` for the Godot import only; it must
+be positive and defaults to 120. A timeout is always FAIL, retains partial stdout
+and stderr (bytes or text), and reports the log SHA-256. For large projects, set
+an explicit deadline rather than suppressing import failures.
 
 Godot import is L2. The explicit scene-load L3 smoke instantiates the selected scene
 and advances 30 physics frames; it does not test all gameplay or input. Blender uses

@@ -1,0 +1,155 @@
+diff --git a/mcp-server/blender_mcp_server.py b/mcp-server/blender_mcp_server.py
+--- a/mcp-server/blender_mcp_server.py
++++ b/mcp-server/blender_mcp_server.py
+@@ -11,6 +11,7 @@
+ from typing import Any, Dict, List, Optional
+
+ from mcp.server.fastmcp import FastMCP
++from mcp import types
+ from mcp.types import ToolAnnotations
+
+
+@@ -77,6 +78,51 @@
+ except TypeError:
+     # Compatibility fallback for older MCP Python SDK builds.
+     mcp = FastMCP("ChatGPT Blender MCP")
++
++
++# The tunnel rejects bodies over 10 MiB. Reserve space for its envelope and
++# encoding. FastMCP may duplicate results in text and structuredContent.
++MAX_MCP_RESULT_BYTES = 6 * 1024 * 1024
++MAX_ESCAPED_RESULT_BYTES = 8 * 1024 * 1024
++
++
++def bound_tool_result(name: str, result: types.ServerResult) -> types.ServerResult:
++    """Check the final SDK result, including images and SDK-generated errors."""
++    try:
++        wire = result.model_dump_json(by_alias=True, exclude_none=True)
++        size = len(wire.encode("utf-8"))
++        if size <= MAX_MCP_RESULT_BYTES:
++            # Also account for an outer JSON string with escaped control characters.
++            if len(json.dumps(wire, ensure_ascii=True)) <= MAX_ESCAPED_RESULT_BYTES:
++                return result
++        code = "E_MCP_RESPONSE_TOO_LARGE"
++        detail = f"Result exceeds the transport budget ({size} UTF-8 bytes before wrapping)."
++    except (ValueError, TypeError, RecursionError):
++        code = "E_MCP_RESULT_ENCODING"
++        detail = "Result could not be encoded for transport."
++    # Never include arguments, raw data or exception contents in diagnostics.
++    tool = name if name.isascii() and name.isidentifier() and len(name) <= 64 else "unknown"
++    print(f"Blender MCP {code} tool={tool} {detail}", file=sys.stderr, flush=True)
++    message = (f"{code}: {detail} The operation may already have run. Inspect state "
++               "before retrying a change. Request a summary, fewer objects or a smaller capture.")
++    return types.ServerResult(types.CallToolResult(
++        isError=True, content=[types.TextContent(type="text", text=message)]))
++
++
++def install_result_guard(server: FastMCP) -> None:
++    # MCP Python SDK 1.x performs output validation and builds both content
++    # channels AFTER FastMCP.call_tool. Preserve that validation and schema.
++    handlers = server._mcp_server.request_handlers
++    dispatch = handlers[types.CallToolRequest]
++
++    async def guarded(request: types.CallToolRequest) -> types.ServerResult:
++        result = await dispatch(request)
++        return bound_tool_result(request.params.name, result)
++
++    handlers[types.CallToolRequest] = guarded
++
++
++install_result_guard(mcp)
+
+
+ def send_to_blender(payload: Dict[str, Any], timeout: int = 60) -> Dict[str, Any]:
+@@ -578,6 +624,7 @@
+         else:
+             bridge['error'] = probe.get('error')
+         return dict(ok=True, server_file=str(Path(__file__).resolve()), bridge=bridge,
++                    max_mcp_result_bytes=MAX_MCP_RESULT_BYTES,
+                     loaded_server_sha256=LOADED_SERVER_SHA256, disk_server_sha256=disk,
+                     restart_required=LOADED_SERVER_SHA256 != disk, skills_dir=str(SKILLS_DIR),
+                     checker_projects=[str(p) for p in _canonical_helper('mcp_checks.py')['registered_projects'](_tools_root(),Path(__file__).resolve().parent.parent)],
+diff --git a/tests/test_response_budget.py b/tests/test_response_budget.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_response_budget.py
+@@ -0,0 +1,79 @@
++"""Offline MCP wire tests. No Blender, user tokens or tunnel required."""
++import asyncio
++import importlib.util
++import json
++from pathlib import Path
++from typing import Any, Dict
++import unittest
++
++from mcp import types
++
++PATH = Path(__file__).resolve().parents[1] / "mcp-server" / "blender_mcp_server.py"
++
++
++def load_server():
++    spec = importlib.util.spec_from_file_location("wire_fixture", PATH)
++    server = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(server)
++    return server
++
++
++class ResponseBudgetTests(unittest.IsolatedAsyncioTestCase):
++    @classmethod
++    def setUpClass(cls):
++        cls.module = load_server()
++        bridge = cls.module.mcp
++
++        @bridge.tool()
++        def sample(kind: str) -> Dict[str, Any]:
++            if kind == "text":
++                return {"value": "a" * (6 * 1024 * 1024)}
++            if kind == "escaped":
++                return {"value": '"\\\n' * 650_000}
++            if kind == "error":
++                raise ValueError("private" * 1_600_000)
++            return {"value": "проверка", "ok": True}
++
++        @bridge.tool()
++        def sample_image() -> list:
++            return [types.ImageContent(type="image", mimeType="image/png",
++                                       data="A" * (11 * 1024 * 1024))]
++
++    async def invoke(self, name, **args):
++        handler = self.module.mcp._mcp_server.request_handlers[types.CallToolRequest]
++        request = types.CallToolRequest(params=types.CallToolRequestParams(name=name, arguments=args))
++        result = await handler(request)
++        return result.root
++
++    async def test_real_sdk_keeps_normal_result_and_bounds_both_channels(self):
++        for kind in ("text", "escaped", "error", "image"):
++            with self.subTest(kind=kind):
++                result = await self.invoke("sample_image") if kind == "image" else await self.invoke("sample", kind=kind)
++                wire = result.model_dump_json(by_alias=True, exclude_none=True)
++                self.assertLess(len(wire.encode()), 1024)
++                self.assertTrue(result.isError)
++                self.assertIsNone(result.structuredContent)
++                self.assertNotIn("private", wire)
++                self.assertIn("E_MCP_RESPONSE_TOO_LARGE", result.content[0].text)
++                ok = await self.invoke("sample", kind="small")
++                self.assertFalse(ok.isError)
++                payload = {"ok": True, "value": "проверка"}
++                self.assertIn(ok.structuredContent, (payload, {"result": payload}))
++                self.assertEqual(json.loads(ok.content[0].text), payload)
++
++    async def test_parallel_calls_stay_separate(self):
++        big, small = await asyncio.gather(self.invoke("sample", kind="text"),
++                                          self.invoke("sample", kind="small"))
++        self.assertTrue(big.isError)
++        self.assertFalse(small.isError)
++
++    def test_limit_counts_utf8_bytes_and_boundary(self):
++        def reply(text):
++            return types.ServerResult(types.CallToolResult(content=[types.TextContent(type="text", text=text)]))
++        baseline = len(reply("").model_dump_json(by_alias=True, exclude_none=True).encode())
++        limit = self.module.MAX_MCP_RESULT_BYTES
++        exact = reply("a" * (limit - baseline))
++        self.assertIs(self.module.bound_tool_result("fixture", exact), exact)
++        for text in ("a" * (limit - baseline + 1), "й" * (limit // 2),
++                     '"' * 2_500_000):
++            self.assertTrue(self.module.bound_tool_result("fixture", reply(text)).root.isError)

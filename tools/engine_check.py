@@ -128,7 +128,13 @@ def probe(command, marker, log, timeout=120, scenario=None, accept=(), reason=""
         message = str(exc)
         raw = message.encode("utf-8")
         if isinstance(exc, subprocess.TimeoutExpired):
-            raw += b"\\n" + (exc.stdout or b"") + b"\\n" + (exc.stderr or b"")
+            def stream_bytes(value):
+                if value is None:
+                    return b""
+                if isinstance(value, bytes):
+                    return value
+                return value.encode("utf-8", errors="replace")
+            raw += b"\n" + stream_bytes(exc.stdout) + b"\n" + stream_bytes(exc.stderr)
         log.write_bytes(raw)
         return dict(status="FAIL", reason=message, command=command, exit_code=None,
                     log=str(log), log_sha256=hashlib.sha256(raw).hexdigest())
@@ -146,6 +152,7 @@ def _main():
     parser.add_argument("--accept-reason", default="")
     parser.add_argument("--project", required=True, type=Path)
     parser.add_argument("--godot", nargs="?", const="auto", help="Executable or auto; opt in to headless import")
+    parser.add_argument("--import-timeout", type=int, default=120, help="Godot import timeout in seconds (positive; default 120)")
     parser.add_argument("--blender", nargs="?", const="auto", help="Executable or auto; opt in to factory background probe")
     parser.add_argument("--asset", action="append", default=[], help="Project-relative .glb/.gltf/.blend for Blender")
     parser.add_argument("--runtime-scene", help="Explicit res:// scene-load smoke; no input/visual acceptance")
@@ -157,6 +164,7 @@ def _main():
     parser.add_argument("--fps", type=int, default=30, help="Fixed fps for capture")
     parser.add_argument("--logs", type=Path, default=ROOT / ".local/engine")
     args = parser.parse_args()
+    require(args.import_timeout > 0, "--import-timeout must be positive", "E_ARGS")
     require(not (args.scenario and args.runtime_scene), "Choose --scenario or --runtime-scene", "E_ARGS")
     require(not args.capture or args.scenario, "--capture needs --scenario", "E_ARGS")
     require(not args.accept_error or args.accept_reason.strip(), "--accept-error needs --accept-reason", "E_ARGS")
@@ -178,7 +186,7 @@ def _main():
             identity = engine_identity("godot", godot, godot_source)
             existing(root, "project.godot")
             row = run_godot([str(godot), "--headless", "--path", str(root), "--editor", "--import"],
-                        "Godot Engine v", args.logs / "godot-import.log")
+                        "Godot Engine v", args.logs / "godot-import.log", timeout=args.import_timeout)
             rows.append(dict(level="L2", engine="godot", **identity, **row))
             imported = row["status"] == "PASS"
             if args.parse_gate and imported:

@@ -1,4 +1,6 @@
-# Tools_C 4.5.0
+# Tools_C 4.5.2
+
+See the [4.5.2 release notes](https://github.com/ConstantineJJ/Tools-C/releases/tag/v4.5.2) for the Godot import timeout fix and Blender MCP response limits.
 
 Provider-neutral agent tooling for Blender, Godot and 3D projects. The main
 Tools_C has [34 canonical skills](docs/skills.md), nine compatible legacy Blender
@@ -60,6 +62,7 @@ identity block (`deployment_info.bridge`, addon 0.2.0); rendered captures use th
 Cycles enables one. Claude Desktop sessions run the server behind the ConHub Claudius
 gateway: use its **Restart Server** (ConHub 0.6.1) to load server changes there. See
 [deployment diagnosis](docs/mcp-deployment.md) for loaded/disk identity checks.
+The [4.5.2 adapter patch](adapters/blender-mcp-4.5.2.patch) checks the encoded MCP result size and returns a bounded error for oversized replies.
 After server changes, restart the existing MCP process and refresh client metadata.
 Local synchronization alone does not prove the live service has loaded changes.
 
