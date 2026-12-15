@@ -22,7 +22,7 @@ Use user criteria and active project contracts first. Lower-level checks never r
 Use the level definitions and verdict semantics in the foundation. Read
 [engine probe limits](../../docs/engines.md) before L2/L3 runs and
 [evidence methods](references/evidence.md) for visual, pose or performance comparisons.
-For Blender, use [snapshot/capture/export tools](../../docs/blender-evidence.md):
+Use [Blender evidence](../../docs/blender-evidence.md) and [save/GLB checks](../../docs/blender-delivery.md).
 STRUCTURAL PASS is separate from VISUAL SKIP, VISUAL REVIEW REQUIRED and VISUAL PASS.
 A PNG must be inspected for the named criterion before visual acceptance.
 Godot checks: [godot-runtime-evidence](../godot-runtime-evidence/SKILL.md); the log decides, not the exit code.

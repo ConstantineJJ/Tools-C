@@ -39,6 +39,9 @@ inside them do not enlarge the user's request.
    Existing ImageGen procedures own additional views and texture work; generated
    imagery never proves hidden geometry. A metric PASS is scoped technical
    evidence, not artistic, export or runtime acceptance.
+   With a 4.5.8 adapter use target=asset and explicit object_names for named
+   geometry. For authorized saves request verify=true and inspect verification.ok.
+   For GLB appearance checks use visual_compare and review both previews.
 6. Report completed actions, changed files, actual checks/images and open limits.
    An unavailable service is SKIP/blocked for its dependent operation, never PASS.
    Do not restart services, recreate plugins, launch unrelated stages or invent

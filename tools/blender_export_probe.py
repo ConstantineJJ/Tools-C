@@ -90,6 +90,13 @@ def run(job):
     result=dict(mode=job['mode'],blender=bpy.app.version_string,objects=names,actions=actions,bounds=bounds(names),
                 statistics=delivery_statistics(names),
                 limits='Static declared snapshot and bounds; clip samples and visual review are separate')
+    if job.get('visual_compare'):
+        from blender_roundtrip import preview, compare_previews
+        before = job.get('baseline') if job['mode'] == 'import' else None
+        image = preview(output/'preview', names, job.get('frame', 1), before)
+        result['preview'] = image
+        if before:
+            result['visual'] = compare_previews(before, image)
     if job['mode']=='import':
         result['startup_objects_excluded']=sorted(o.name for o in startup_objects)
         result['import_options']=import_options

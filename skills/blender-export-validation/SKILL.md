@@ -27,7 +27,8 @@ constraints or an engine damage system; require an explicit supported handoff.
    Direct native Hair Curves (`CURVES`) require an explicit supported delivery copy;
    never equate a successful body-only GLB with groom inclusion. Exclude references
    through the object allowlist; hide-render is insufficient.
-2. Save baseline [snapshot and fixed views](../../docs/blender-evidence.md). Export
+2. Use [visual_compare and saved-file checks](../../docs/blender-delivery.md) for GLB appearance review.
+   Save baseline [snapshot and fixed views](../../docs/blender-evidence.md). Export
    selected objects to a new GLB, excluding helpers. A successful operator is only
    export execution evidence. Run the [bounded GLB inspector](../../tools/glb_inspect.py).
 3. Inspect expected node/joint hierarchy, skin attachment, material roles, channels,

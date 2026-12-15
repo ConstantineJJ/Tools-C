@@ -47,7 +47,7 @@ def capture_file(blender, source, output, *, objects, view='front', mode='solid'
     before = digest(source)
     output.mkdir(parents=True)
     job = dict(source=str(source), capture=dict(output=str(output / 'image'), view=view,
-               target='character', object_names=objects, mode=mode, frame=frame,
+               target='asset', object_names=objects, mode=mode, frame=frame,
                resolution=resolution, framing=framing))
     job_path = output / 'job.json'
     job_path.write_text(json.dumps(job, indent=2, allow_nan=False), encoding='utf-8')
