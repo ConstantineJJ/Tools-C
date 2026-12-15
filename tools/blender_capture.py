@@ -20,6 +20,10 @@ VIEWS = {"front": (0, -1, 0), "side": (1, 0, 0), "back": (0, 1, 0),
          "rear_three_quarter": (1, 1, 0.6), "rear_three_quarter_left": (-1, 1, 0.6)}
 
 
+NAMED_TARGETS = ('asset', 'prop', 'character')
+TARGETS = ('active', 'selected', 'scene', *NAMED_TARGETS)
+
+
 def cycles_device():
     """GPU when Cycles preferences enable a GPU device; TOOLS_C_CAPTURE_DEVICE=CPU|GPU overrides.
     Samples/seed/time limit stay fixed. GPU and CPU noise differ slightly: compare BEFORE/AFTER
@@ -37,15 +41,15 @@ def cycles_device():
 
 def capture_viewport(output, view="front", target="selected", mode="solid", frame=None,
                      resolution=512, object_names=None, framing=None, camera_name=None,
-                     channel='beauty'):
+                     channel='beauty', transparent=False):
     if view not in (*VIEWS, 'current', 'camera') or mode not in ('solid', 'material_preview', 'rendered'):
         raise ValueError('Unsupported view or mode')
     if channel not in ('beauty','silhouette'):
         raise ValueError('Unsupported evidence channel')
     if (view=='camera') != (camera_name is not None):
         raise ValueError('view=camera requires camera_name; fixed views do not accept it')
-    if target not in ('active', 'selected', 'character', 'scene'):
-        raise ValueError('Unsupported target')
+    if target not in TARGETS:
+        raise ValueError('Unsupported target. Expected one of ' + ', '.join(TARGETS))
     size=[resolution,resolution] if type(resolution) is int else resolution
     if not isinstance(size,(list,tuple)) or len(size)!=2 or not all(type(x) is int and 64<=x<=2048 for x in size):
         raise ValueError('resolution needs one or two integers from 64 to 2048')
@@ -63,12 +67,14 @@ def capture_viewport(output, view="front", target="selected", mode="solid", fram
         for child in collection.children:
             collect(child)
     collect(source.collection)
-    if target == 'character':
-        if not object_names or len(set(object_names)) != len(object_names):
-            raise ValueError('character requires explicit unique object_names; no name-prefix inference')
+    if target in NAMED_TARGETS:
+        if (not isinstance(object_names, (list, tuple)) or not object_names
+                or not all(isinstance(n, str) and n.strip() for n in object_names)
+                or len(set(object_names)) != len(object_names)):
+            raise ValueError(f'{target} requires explicit unique object_names')
         objects = [source.objects[name] for name in object_names]
     elif object_names:
-        raise ValueError('object_names applies only to character; use target=character for repeatable scope')
+        raise ValueError('object_names requires target=asset, prop or character')
     elif target == 'selected':
         objects = list(bpy.context.selected_objects)
     elif target == 'active':
@@ -123,12 +129,14 @@ def capture_viewport(output, view="front", target="selected", mode="solid", fram
         temp.render.resolution_x,temp.render.resolution_y = size
         temp.render.resolution_percentage = 100
         temp.render.image_settings.file_format = 'PNG'
+        if transparent:
+            temp.render.image_settings.color_mode = 'RGBA'
         # Blender embeds date/render-time text even when no visible stamp is drawn.
         # Disable those metadata fields so identical pixels can have identical bytes.
         for prop in temp.render.bl_rna.properties:
             if prop.identifier.startswith('use_stamp'):
                 setattr(temp.render, prop.identifier, False)
-        temp.render.film_transparent = channel=='silhouette'
+        temp.render.film_transparent = transparent or channel=='silhouette'
         temp.render.fps, temp.render.fps_base = source.render.fps, source.render.fps_base
         temp.view_settings.view_transform = 'Standard'
         temp.view_settings.look = 'None'

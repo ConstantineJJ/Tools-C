@@ -1,0 +1,84 @@
+diff --git a/mcp-server/blender_mcp_server.py b/mcp-server/blender_mcp_server.py
+--- a/mcp-server/blender_mcp_server.py
++++ b/mcp-server/blender_mcp_server.py
+@@ -9,5 +9,5 @@
+ import time
+ from pathlib import Path
+-from typing import Any, Dict, List, Optional
++from typing import Any, Dict, List, Optional, Literal
+
+ from mcp.server.fastmcp import FastMCP
+@@ -116,7 +116,25 @@
+     dispatch = handlers[types.CallToolRequest]
+
++    trace = None
++    if directory := os.getenv('TOOLS_C_TRACE_DIR'):
++        try:
++            trace = _canonical_helper('session_trace.py')['Trace'](directory, _tools_root())
++        except Exception:
++            print('Tools_C trace unavailable', file=sys.stderr)
++
+     async def guarded(request: types.CallToolRequest) -> types.ServerResult:
+-        result = await dispatch(request)
+-        return bound_tool_result(request.params.name, result)
++        start = time.monotonic()
++        result = None
++        try:
++            result = bound_tool_result(request.params.name, await dispatch(request))
++            return result
++        finally:
++            if trace is not None:
++                try:
++                    trace.record(request.params.name, request.params.arguments,
++                                 result.root if result else None, start,
++                                 None if result else 'E_INTERRUPTED')
++                except Exception:
++                    print('Tools_C trace event unavailable', file=sys.stderr)
+
+     handlers[types.CallToolRequest] = guarded
+@@ -525,13 +543,26 @@
+
+ @mcp.tool(annotations=_annotations(destructive=True, open_world=True))
+-def save_blend_file(filepath: str) -> Dict[str, Any]:
++def save_blend_file(filepath: str, verify: bool = False) -> Dict[str, Any]:
+     """Save the current Blender document to filepath; an existing file can be overwritten.
+
++    verify checks the saved data-block index against current scene object names via a temporary copy.
+     This may change the document's active save path and saved/dirty state.
+     """
+     code = f"""
+ import bpy
+-bpy.ops.wm.save_as_mainfile(filepath={filepath!r})
+-_result = {{"saved": True, "filepath": {filepath!r}}}
++if 'FINISHED' not in bpy.ops.wm.save_as_mainfile(filepath={filepath!r}):
++    raise RuntimeError('Save did not finish')
++_result = {{"saved": True, "filepath": bpy.data.filepath}}
++"""
++    if verify:
++        helper = _tools_root() / 'tools/blender_saved.py'
++        code += f"""
++import runpy
++try:
++    _result['verification'] = runpy.run_path({str(helper)!r})['verify_saved_blend'](
++        objects=[o.name for o in bpy.context.scene.objects])
++except Exception as exc:
++    _result['verification'] = {{"ok": False, "status": "FAIL", "error": str(exc)}}
++_result['ok'] = _result['verification']['ok']
+ """
+     return send_to_blender({"type": "execute_python", "code": code})
+@@ -637,5 +668,7 @@
+
+ @mcp.tool(annotations=_annotations())
+-def capture_viewport(view: str = "front", target: str = "selected", mode: str = "solid",
++def capture_viewport(view: str = "front",
++                     target: Literal["active", "selected", "scene", "asset", "prop", "character"] = "selected",
++                     mode: str = "solid",
+                      frame: Optional[int] = None, resolution: int = 512,
+                      object_names: Optional[List[str]] = None,
+@@ -648,5 +681,5 @@
+     Mirrored/rear views (Tools_C >= 4.3.0) inspect the second flank and the rear.
+     camera requires camera_name. channel: beauty|silhouette (opaque geometry alpha).
+-    target: active|selected|character|scene; character requires object_names.
++    target: active|selected|scene|asset|prop|character. The last three require unique object_names.
+     mode: solid|material_preview|rendered. resolution: 64..2048 square pixels.
+     Use explicit frame and the BEFORE framing for reproducible AFTER comparisons.

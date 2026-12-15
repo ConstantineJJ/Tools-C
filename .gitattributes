@@ -6,3 +6,4 @@
 # Frozen workflow evidence must retain the bytes used by recorded SHA-256 hashes.
 reports/pass0-description-workflow/** -text -eol whitespace=cr-at-eol
 reports/model-contract-workflow/** -text -eol whitespace=cr-at-eol
+adapters/*.patch text eol=lf

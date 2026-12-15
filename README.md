@@ -1,4 +1,6 @@
-# Tools_C 4.5.2
+# Tools_C 4.5.8
+
+[Blender delivery changes, installation and opt-in checks](docs/blender-delivery.md)
 
 See the [4.5.2 release notes](https://github.com/ConstantineJJ/Tools-C/releases/tag/v4.5.2) for the Godot import timeout fix and Blender MCP response limits.
 

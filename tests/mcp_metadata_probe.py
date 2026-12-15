@@ -31,10 +31,16 @@ async def main(project, output, baseline):
             require(set(old)<=names and names-set(old)<={'tools_c_check'},'existing tools retained; only the read-only checker is added')
             schemas={t.name:t.inputSchema for t in tools}
             for name,schema in old.items():
-                if name!='capture_viewport':require(schemas[name]==schema,'unchanged schema: '+name)
-                else:
-                    require(all(schemas[name]['properties'].get(k)==v for k,v in schema['properties'].items()) and
-                            schemas[name].get('required',[])==schema.get('required',[]),'capture adds optional fields only')
+                if name not in ('capture_viewport','save_blend_file'):
+                    require(schemas[name]==schema,'unchanged schema: '+name)
+                    continue
+                props=schemas[name]['properties']
+                for key, prop in schema['properties'].items():
+                    if name=='capture_viewport' and key=='target':
+                        prop=dict(prop,enum=['active','selected','scene','asset','prop','character'])
+                    require(props.get(key)==prop,'retained parameter: '+name+'.'+key)
+                require(schemas[name].get('required',[])==schema.get('required',[]),name+' required fields unchanged')
+            require(schemas['save_blend_file']['properties']['verify']['default'] is False,'verification opt-in')
             require(all(t.description and t.description.strip() for t in tools),'all public tools describe their actual behavior')
             require(all(t.annotations and all(type(getattr(t.annotations,k)) is bool for k in
                 ['readOnlyHint','destructiveHint','openWorldHint','idempotentHint']) for t in tools),'all impact hints are explicit booleans')

@@ -38,8 +38,8 @@ joins must be declared; they are not global collision exclusions.
 ## Universal MCP capture
 
 `capture_viewport(view, target, mode, frame, resolution, object_names, framing)`
-supports the fixed views below or current, active/selected/character/scene,
-solid/material_preview/rendered. Character scope requires explicit object_names.
+supports fixed views or current, solid/material_preview/rendered and targets
+active/selected/scene or asset/prop/character with unique object_names.
 Resolution is one integer 64–2048 for a square image. Frame may be omitted for an
 initial capture; every response records the resolved frame. Repeat that frame in
 AFTER captures. Pass the BEFORE `framing` (center and span) to all AFTER views;

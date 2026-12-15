@@ -527,6 +527,30 @@ def context(root, task, max_chars=60000, known_documents=None, requested_documen
     phases = stage_phases(task, root)
     if phases: requested = phases[0]
     deferred = [o for o in all_requested if o not in requested]
+    explicit = resolve_identifier(root, task)
+    query = action_query(task)
+    reasons = {}
+    for owner in all_requested:
+        if explicit:
+            reasons[owner] = 'explicit_identifier'
+        elif phases:
+            reasons[owner] = 'requested_stage_' + str(next(i for i, phase in enumerate(phases, 1) if owner in phase))
+        elif re.search(r'(?<![\w-])' + re.escape(owner) + r'(?![\w-])', query):
+            reasons[owner] = 'named_in_request'
+        elif owner == 'blender-export-validation':
+            reasons[owner] = ('export_or_roundtrip' if re.search(r'export|round.trip|экспорт', query)
+                              else 'glb_or_gltf_delivery')
+        elif owner == 'verification' and artistic_review_route(query):
+            reasons[owner] = 'artistic_review'
+        elif owner == 'blender-pipeline' and procedure_routes(query):
+            reasons[owner] = 'pipeline_procedure'
+        elif owner == 'visual-reference-reconstruction':
+            reasons[owner] = 'reference_or_design_review'
+        elif owner == 'verification' and 'blender-assembly-fit' in requested:
+            reasons[owner] = 'assembly_fit_check'
+        else:
+            reasons[owner] = ('geometry_intent:' if geometry_intent(query) and
+                              owner.startswith('blender-') else 'intent_rule:') + owner
     procedures=procedure_routes(action_query(task)) if 'blender-pipeline' in requested else []
     known_documents = known_documents or {}
     if not isinstance(known_documents, dict) or any(not isinstance(p,str) or not isinstance(h,str)
@@ -621,6 +645,7 @@ def context(root, task, max_chars=60000, known_documents=None, requested_documen
                 receipt_scope='Caller-retained context only; reset after compaction/context loss or a new agent/chat',
                 delivery='Shared documents emitted once; SOURCE blocks remain whole. Read conditional references before their operation.',
                 routing=dict(owners=all_requested,active_owners=requested,deferred_owners=deferred,
+                             reasons=reasons,
                              sequence=phases,procedures=procedures,
                              limits='ok covers active context only. Load each deferred owner after actual upstream evidence; these suggestions do not execute stages'),
                 skill_usage=[dict(id=name,status='DISCOVERED',reason='Routed context delivery is not proof of reading or execution',

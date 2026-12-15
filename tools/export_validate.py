@@ -92,6 +92,8 @@ def compare(source, imported, source_result, imported_result, glb, tolerance=1e-
 
 def run(job,engine,output,job_dir=None):
     if output.exists(): raise ValueError('Output must be a new directory')
+    if type(job.get('visual_compare', False)) is not bool:
+        raise ValueError('visual_compare must be a boolean')
     post={k:job[k] for k in POST_EXPORT_KEYS if k in job}
     job={k:v for k,v in job.items() if k not in POST_EXPORT_KEYS}
     output.mkdir(parents=True)
@@ -105,6 +107,8 @@ def run(job,engine,output,job_dir=None):
     for index,data in enumerate(jobs):
         if index:
             source=read_json(output/'source/snapshot.json'); data['fps']=source['fps']
+            if job.get('visual_compare'):
+                data.update(visual_compare=True, baseline=read_json(output/'source/result.json')['preview'])
         file=output/(data['mode']+'-job.json'); file.write_text(json.dumps(data,indent=2),encoding='utf-8')
         cmd=[str(executable),'--background','--factory-startup','--python-exit-code','1','--python',str(script),'--',str(file)]
         result=probe(cmd,'TOOLS_C_EXPORT_PROBE',output/(data['mode']+'.log'),timeout=180)
@@ -117,6 +121,8 @@ def run(job,engine,output,job_dir=None):
     if post_failures:
         compared['failures']+=post_failures; compared['status']='FAIL'
     report=dict(engine=identity,probes=rows,glb=structural,comparison=compared,interface=post_report)
+    if job.get('visual_compare'):
+        report['visual'] = read_json(output/'import/result.json')['visual']
     (output/'validation.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
     return report
 
