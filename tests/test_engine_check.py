@@ -121,7 +121,7 @@ class EvidenceTests(unittest.TestCase):
     def test_timeout_preserves_partial_streams_and_returns_failure(self):
         import hashlib
         command = ["engine", "--import"]
-        stdout = "Godot Engine v\nimporting: й"
+        stdout = "Godot Engine v\nimporting: \u0439"
         stderr = "ERROR: partial"
         for out, err in ((stdout.encode("utf-8"), stderr.encode("utf-8")),
                          (stdout, stderr), (stdout, stderr.encode("utf-8")),
@@ -147,6 +147,7 @@ class EvidenceTests(unittest.TestCase):
             row = engine.probe(cmd, "MARK", Path(work) / "test.log", timeout=1)
             self.assertEqual(row["status"], "FAIL")
             self.assertIsNone(row["exit_code"])
+            self.assertIn(b"MARK", Path(row["log"]).read_bytes())
             self.assertEqual(hashlib.sha256(Path(row["log"]).read_bytes()).hexdigest(),
                              row["log_sha256"])
 
@@ -174,6 +175,7 @@ class EvidenceTests(unittest.TestCase):
                     self.assertEqual(engine.main(), 1)
                     self.assertEqual(json.loads(output.getvalue())[0]["code"], "E_ARGS")
                     self.assertIn("import-timeout", output.getvalue())
+
 
     def test_script_error_cannot_be_accepted(self):
         import re

@@ -1,6 +1,6 @@
-# Tools_C architecture 4.5.0
+# Tools_C architecture 4.5.2
 
-Architecture 4.5.0 has thirty-four canonical skills, one shared foundation, nine stable
+Architecture 4.5.2 has thirty-four canonical skills, one shared foundation, nine stable
 legacy aliases, explicit rig/animation/export/Godot asset ownership, deterministic
 stage snapshots and visual capture, bounded GLB inspection, Python preflight and
 deployment evidence. Contract/profile/catalog format schema_version remains 1.
@@ -14,6 +14,8 @@ frame capture), a gameplay implementation owner and keyword routing for both.
 search suggestions from loaded owners and fingerprints the full catalog. Tracked
 locomotion is a conditional vehicle reference. Adapter integrations keep the existing
 route_task and context signatures. See [release notes](https://github.com/ConstantineJJ/Tools-C/blob/22a24b40e9df8f9523ddd6b21bf902ac6321cca4/docs/release-v4.5.0.md).
+4.5.2 fixes timeout diagnostics and adds an explicit, positive Godot import deadline.
+The optional Blender MCP patch bounds serialized tool results before transport.
 Historical v1 reports and lesson provenance retain their original versions.
 
 The four new production owners cover mechanic gyms, isolated parallel agent work,
