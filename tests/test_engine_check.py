@@ -117,6 +117,64 @@ class EvidenceTests(unittest.TestCase):
             for row in rows:
                 self.assertEqual(hashlib.sha256(Path(row["log"]).read_bytes()).hexdigest(), row["log_sha256"])
 
+
+    def test_timeout_preserves_partial_streams_and_returns_failure(self):
+        import hashlib
+        command = ["engine", "--import"]
+        stdout = "Godot Engine v\nimporting: й"
+        stderr = "ERROR: partial"
+        for out, err in ((stdout.encode("utf-8"), stderr.encode("utf-8")),
+                         (stdout, stderr), (stdout, stderr.encode("utf-8")),
+                         (None, None)):
+            with self.subTest(out=out, err=err), tempfile.TemporaryDirectory() as work:
+                timeout = subprocess.TimeoutExpired(command, 120, output=out, stderr=err)
+                with patch("engine_check.subprocess.run", side_effect=timeout):
+                    row = engine.probe(command, "Godot Engine v", Path(work) / "probe.log")
+                self.assertEqual(row["status"], "FAIL")
+                self.assertIsNone(row["exit_code"])
+                self.assertEqual(row["command"], command)
+                self.assertIn("120", row["reason"])
+                raw = Path(row["log"]).read_bytes()
+                expected_out = stdout.encode("utf-8") if out is not None else b""
+                expected_err = stderr.encode("utf-8") if err is not None else b""
+                self.assertTrue(raw.endswith(b"\n" + expected_out + b"\n" + expected_err))
+                self.assertEqual(hashlib.sha256(raw).hexdigest(), row["log_sha256"])
+
+    def test_real_child_timeout_returns_failure(self):
+        import hashlib
+        with tempfile.TemporaryDirectory() as work:
+            cmd = [sys.executable, "-c", "import time; print('MARK', flush=True); time.sleep(60)"]
+            row = engine.probe(cmd, "MARK", Path(work) / "test.log", timeout=1)
+            self.assertEqual(row["status"], "FAIL")
+            self.assertIsNone(row["exit_code"])
+            self.assertEqual(hashlib.sha256(Path(row["log"]).read_bytes()).hexdigest(),
+                             row["log_sha256"])
+
+    def test_import_timeout_is_configurable_and_must_be_positive(self):
+        import contextlib
+        import io
+        import json
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            (root / "project.godot").touch()
+            for flags, expected in (([], 120), (["--import-timeout", "600"], 600)):
+                with self.subTest(flags=flags), \
+                     patch.object(sys, "argv", ["engine_check", "--project", work, "--godot", "auto", *flags]), \
+                     patch("engine_check.resolve_engine", side_effect=[(Path("godot"), "fixture"), (None, "not requested")]), \
+                     patch("engine_check.engine_identity", return_value={"version": "fixture"}), \
+                     patch("engine_check.probe", return_value={"status": "FAIL"}) as probe, \
+                     contextlib.redirect_stdout(io.StringIO()) as output:
+                    self.assertEqual(engine.main(), 1)
+                    self.assertEqual(probe.call_args.kwargs.get("timeout", 120), expected)
+                    self.assertEqual(json.loads(output.getvalue())[0]["status"], "FAIL")
+            for invalid in ("0", "-1", "bad"):
+                with self.subTest(invalid=invalid), \
+                     patch.object(sys, "argv", ["engine_check", "--project", work, "--import-timeout", invalid]), \
+                     contextlib.redirect_stdout(io.StringIO()) as output:
+                    self.assertEqual(engine.main(), 1)
+                    self.assertEqual(json.loads(output.getvalue())[0]["code"], "E_ARGS")
+                    self.assertIn("import-timeout", output.getvalue())
+
     def test_script_error_cannot_be_accepted(self):
         import re
         with tempfile.TemporaryDirectory() as work:
