@@ -7,135 +7,23 @@ description: Establish a representative visual slice and evaluate it before mass
 
 Read the required [foundation contract](../../docs/foundation.md).
 
-## 0. Purpose
+## Decide what must read
 
-Prove the visual target on a small representative scene before producing large amounts of content.
+Before scaling production, name the focal idea, the costly uncertainty and what must survive. Use approved references, art bible and platform limits. Derive only missing essentials. Declare Blender still/scene, export or engine delivery. Use the intended renderer. A still needs no runtime.
 
-The gate answers:
+## Prove it in context
 
-> If we build the whole project this way, will it look right?
+Build the smallest useful slice: hero, environment sample, prop, scale cue, representative surfaces, camera, light and post. Include character or HUD if relevant. Before repeating a costly treatment, finish one difficult junction in context and check its most revealing angle. A local trial on one asset alone does not reopen production approval.
 
-Do not use mass production to discover the art direction.
+Inspect at intended screen size. Check silhouette, proportions, bevels, thickness and detail density. Check palette, roughness/metalness, texel density, normals and emission. Check key/fill, contrast, exposure, mood and readability at target distance, FOV or ortho scale and framing. Do categories cohere, respect the reference and preserve the focal point? For engine delivery verify import, shaders/materials, gameplay readability and performance budget.
 
-## 1. Inputs
+## Compare and decide
 
-Use the strongest available visual contract:
+Keep production (gameplay if applicable), hero detail and wide context captures. Add material or lighting diagnostics as needed. Before a change record REQUESTED IMPROVEMENT, MUST PRESERVE and KNOWN GOOD CAPTURES. Compare equivalent views, lighting, resolution and target settings. Check the intended gain against readability, other views, materials, cost and reference drift. Keep only a net gain.
 
-- approved references;
-- art bible;
-- palette;
-- material language;
-- lighting target;
-- camera/framing rules;
-- shape language;
-- detail density;
-- performance/platform constraints.
+Use OPEN, PASS, PASS WITH RECORDED LIMITATIONS, REWORK or BLOCKED. Passing requires the intended look, compatible categories, documented limits, no unresolved primary-form or lighting conflict and, where requested, verified engine appearance. Missing required evidence stays open or blocked. A local trial cannot clear a category.
 
-Record the delivery target: Blender-only image/scene, exported asset or target-engine
-use. A Blender-only slice uses the intended Blender renderer and camera; engine
-import/gameplay checks apply only when delivery includes them. Do not require an
-engine or manufacture runtime requirements for a static diorama.
-
-If no formal art bible exists, derive only the minimum needed for the look-dev pass.
-
-## 2. Representative slice
-
-Build a small scene containing enough variety to expose visual incompatibilities.
-
-Typical 3D slice:
-
-- one hero/focal asset;
-- one environment/module sample;
-- one small prop;
-- representative materials;
-- lighting/post-processing;
-- camera;
-- scale reference;
-- optional character;
-- minimal UI/HUD if UI materially affects the composition.
-
-Do not produce a whole level.
-
-## 3. Quality questions
-
-Evaluate:
-
-### Shape
-- silhouette;
-- proportion language;
-- bevel/edge treatment;
-- thickness;
-- geometric detail density.
-
-### Materials
-- roughness/metalness discipline;
-- texture density;
-- normal intensity;
-- emission discipline;
-- palette consistency.
-
-### Lighting
-- contrast;
-- key/fill balance;
-- readability;
-- mood;
-- exposure.
-
-### Camera
-- gameplay distance;
-- FOV/orthographic scale;
-- framing;
-- expected asset screen size.
-
-### Cohesion
-- do assets look like they belong to the same game?
-- does one category visually overpower another?
-- does the result still match the references?
-
-### Runtime when delivery includes a target engine
-- target engine import;
-- shader/material compatibility;
-- expected performance budget;
-- readability during actual gameplay.
-
-## 4. Evidence
-
-Prefer fixed-view comparisons.
-
-Capture:
-
-```text
-PRODUCTION VIEW (gameplay view when applicable)
-HERO DETAIL VIEW
-WIDE ENVIRONMENT VIEW
-OPTIONAL MATERIAL/LIGHTING DEBUG VIEW
-```
-
-Keep comparison camera, lighting, and resolution stable between iterations whenever the goal is before/after evaluation.
-
-## 5. Gate result
-
-Possible status:
-
-```text
-OPEN
-PASS
-PASS WITH RECORDED LIMITATIONS
-REWORK
-BLOCKED
-```
-
-PASS requires:
-
-- the representative slice matches the intended direction closely enough for production;
-- major asset categories can share the same visual language;
-- when engine delivery is requested, engine import does not destroy the intended look;
-- known limitations are recorded;
-- no unresolved primary-form or lighting contradiction remains.
-
-## 6. Production lock
-
-When the gate passes, record a compact production contract:
+Use these handoff fields. On approval pass the versioned baseline to downstream owners.
 
 ```text
 LOOKDEV VERSION:
@@ -149,53 +37,7 @@ DETAIL DENSITY:
 RUNTIME LIMITS:
 NEVER / AVOID:
 APPROVED CAPTURES:
-```
 
-Downstream asset skills should consume this contract.
-
-It is a baseline, not an excuse to block all evolution.
-
-## 7. Reopen triggers
-
-Reopen look-dev when:
-
-- art direction materially changes;
-- camera changes enough to alter asset requirements;
-- rendering pipeline changes;
-- the target platform changes visual/performance constraints;
-- new asset categories clearly do not fit;
-- repeated local fixes indicate the baseline itself is wrong.
-
-Do not reopen it for every small prop.
-
-## 8. Anti-regression
-
-Before changing the look-dev baseline:
-
-```text
-REQUESTED IMPROVEMENT:
-MUST PRESERVE:
-KNOWN GOOD CAPTURES:
-```
-
-Afterwards:
-
-```text
-Did the intended visual problem improve?
-Did readability worsen?
-Did another view worsen?
-Did material consistency worsen?
-Did runtime cost materially worsen?
-Did the scene drift from the reference contract?
-```
-
-Keep only net-positive changes.
-
-## 9. Handoff to production
-
-Output:
-
-```text
 STATUS:
 APPROVED VISUAL BASELINE:
 PRODUCTION RULES:
@@ -205,12 +47,8 @@ ASSET CATEGORIES CLEARED FOR MASS PRODUCTION:
 CATEGORIES STILL REQUIRING THEIR OWN TEST:
 ```
 
-## 10. Stop conditions
-
-Stop when the visual baseline is strong enough to guide production.
-
-Do not continue polishing the look-dev scene into a final level unless explicitly requested.
+Stop once this guides production. Build a full level only on request.
 
 ## Pitfalls / Lessons Learned
 
-Keep fixed views and target engine settings comparable when evaluating a visual baseline.
+Reopen on material changes to direction, camera requirements, renderer or platform constraints, incompatible new categories or repeated local failures pointing to a bad baseline. Skip routine prop churn. Preserve comparable views and engine settings.

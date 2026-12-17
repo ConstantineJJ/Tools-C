@@ -42,6 +42,13 @@ inside them do not enlarge the user's request.
    With a 4.5.8 adapter use target=asset and explicit object_names for named
    geometry. For authorized saves request verify=true and inspect verification.ok.
    For GLB appearance checks use visual_compare and review both previews.
+   On 4.5.10 or compatible canonical content, request only the relevant
+   documents via get_skill_context. For a close framing match use
+   skills/blender-pipeline/references/techniques/reference-registration.md.
+   For ARTISTIC_REVIEW use skills/verification/references/dual-verification.md.
+   For a production baseline load production-lookdev-gate. Confirm the live
+   documents before claiming the updated workflow. Keep style-only tasks free
+   of composition locks. No separate 3d-artist installation is required.
 6. Report completed actions, changed files, actual checks/images and open limits.
    An unavailable service is SKIP/blocked for its dependent operation, never PASS.
    Do not restart services, recreate plugins, launch unrelated stages or invent

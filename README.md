@@ -1,4 +1,12 @@
-# Tools_C 4.5.8
+# Tools_C 4.5.10
+
+[4.5.10 · visual review and optional measurement grid](docs/agent-vision.md)
+
+## Contributors
+
+[StudioIgor](https://github.com/studioigor) — testing a difficult junction before
+repetition, a normalized frame grid and artistic review from revealing angles.
+The full source checkout includes the credit and scope in `docs/release-v4.5.10.md`.
 
 [Blender delivery changes, installation and opt-in checks](docs/blender-delivery.md)
 

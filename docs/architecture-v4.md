@@ -1,6 +1,6 @@
-# Tools_C architecture 4.5.8
+# Tools_C architecture 4.5.10
 
-Architecture 4.5.8 has thirty-four canonical skills, one shared foundation, nine stable
+Architecture 4.5.10 has thirty-four canonical skills, one shared foundation, nine stable
 legacy aliases, explicit rig/animation/export/Godot asset ownership, deterministic
 stage snapshots and visual capture, bounded GLB inspection, Python preflight and
 deployment evidence. Contract/profile/catalog format schema_version remains 1.

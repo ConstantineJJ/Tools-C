@@ -10,6 +10,33 @@ For perspective art, estimate camera direction and treat occluded dimensions as 
 
 When useful, compare masks, bounding boxes, centers, silhouette overlap and landmark offsets. These measurements are diagnostics; inspect the visible result as well. At blockout, check total envelope, head/body ratio, shoulder/hip relationship, limb lengths, hands/feet, part count and primary-view silhouettes before adding detail.
 
+## Optional 10 × 10 grid for a close match
+
+Use when the framing or likeness should match. For a style brief preserve the
+distinctive relationships without imposing its layout. Start and finish on
+clean images at delivery size. Use a display layer on working copies only.
+
+1. Record source role/hash, projection, pose, crop, aspect and uncertainty.
+   Keep the same full frame or a documented common crop. Never center or
+   stretch the subjects independently. If frames disagree, register first.
+2. Pick visible landmarks at several depths, outer edges, gaps and contacts.
+   Name the exact feature. Compare blockout to reference, then blink or inspect
+   matching cells. Keep the whole silhouette visible. Reuse component IDs.
+3. From top left, x right and y down, use u=x/W, v=y/H in [0,1).
+   Column and row are 1+floor(10u), 1+floor(10v). A boundary enters the next
+   cell. Subtract reference from candidate and multiply by 100 for percentage
+   points, or by the common frame width/height for pixels. Round only for display.
+   A cell is a locator, never a tolerance. Partial and hidden points stay UNKNOWN.
+4. A shared shift suggests framing. Depth-dependent drift suggests camera
+   distance or projection. Check foreshortening before changing a limb. For one
+   outlier test local placement or pose. Confirm contact in depth. Test a single
+   cause on a diagnostic view before authorized edits, then repeat the original
+   view and a vulnerable second angle. Report observations and remaining doubt.
+
+[Agent Vision](../../../../docs/agent-vision.md) defines metric limits. The
+[offline viewer](../../../../tools/reference_grid.html) is optional. Its screen
+coordinates do not certify calibration or change the registered job.
+
 ## Put the references in the actual scene
 
 For reference-led shape work, import the useful source views into a task-owned

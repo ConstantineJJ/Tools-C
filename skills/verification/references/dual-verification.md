@@ -24,6 +24,31 @@ local iterations use LOCAL and cover changed regions and affected protected
 regions. Local approval cannot replace final delivery. An early artistic gate
 can pass while the broader receipt remains OPEN for unfinished final work.
 
+## Artistic review at the existing stages
+
+Judge the actual image at intended size, before measurement overlays. In
+observations state what reads first and which visible relationship supports
+the brief. Protect deliberate asymmetry, abstraction and restraint.
+
+- PRIMARY_FORMS — check the action, weight, silhouette and negative spaces at
+  thumbnail size. Can the viewer still tell what the subject is doing?
+- CRITICAL_FEATURES — test the identifying feature where the illusion is most
+  fragile. For example, verify that a grip meets its handle from another angle.
+  For an environment test overlaps and depth near the intended approach.
+- FINAL — inspect the attention path, material separation and competing
+  highlights. A temporary grayscale view can isolate a value conflict. Confirm
+  on the clean color image. A SIMPLE review includes the relevant questions here.
+- LOCAL — verify the changed area and its affected locks on equivalent views.
+  After the initial blind verdict compare the strongest accepted state and
+  the required checkpoint. Never trade a protected quality for more detail.
+
+For a confirmed weakness give a current capture ID, source, visible consequence,
+smallest correction, expected gain and regression risk in the existing fields.
+A preference alone is not a defect. Zero issues is valid. For a blocking conflict
+outside the supported issue kinds, explain in observations and escalate without
+inventing a geometry issue or new kind. Missing review stays open. Do not prime
+the critic or combine technical and artistic decisions into a weighted score.
+
 ## Freshness MVP
 
 Add dual_verification v1 inside an existing v1/v2/v3 receipt. Keep original

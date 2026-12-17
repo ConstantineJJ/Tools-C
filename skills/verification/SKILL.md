@@ -48,6 +48,9 @@ ARTISTIC_REVIEW, freshness or corrections in existing receipts. Report technical
 and artistic results separately. The QA judge checks criteria. Use SELF_REVIEW
 unless a separate read-only critic has no edit history. Preserve design locks
 and accepted regions. Metadata cannot prove visual quality.
+On a clean frame identify the first read, the relationship that gives it
+character and what to preserve. Test the most vulnerable angle before proposing
+detail. Use the existing review fields and the protocol's stage limits.
 
 ## Anti-degradation and stop
 

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob:; base-uri 'none'; form-action 'none'">
+<title>Tools_C · Сверка по референсу</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:1800px;padding:3vw;background:#13161c;color:#eef3f8;font:16px/1.45 system-ui,sans-serif}
+h1{font-size:clamp(22px,3vw,34px);letter-spacing:-.03em;margin:0}
+p,small{color:#bfc9d5}small{font-size:14px}header{color:#69dfcd;letter-spacing:.14em;font-size:12px}
+nav,main,figcaption{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+nav{padding:10px 0 20px}main{align-items:flex-start}
+figure{margin:0;flex:1;min-width: min(320px,100%);background:#212631;padding:14px;border-radius:12px}
+figcaption{justify-content:space-between;font-weight:600;margin-bottom:12px}
+input[type=file]{max-width:100%;width:215px;font-size:12px}
+button,input::file-selector-button{border:1px solid #536373;border-radius:6px;color:#eef3f8;background:#283141;padding:8px 12px;cursor:pointer}
+input{accent-color:#69dfcd}button:hover,input::file-selector-button:hover{background:#374357}
+.frame{position:relative;cursor:crosshair;background:#101319;overflow:hidden}
+.frame:has(img:not([src])){aspect-ratio:4/3;display:grid;place-items:center}
+.frame:has(img:not([src]))::before{content:'Выберите файл';color:#99a7b6}
+img{display:block;width:100%;height:auto}img:not([src]){display:none}
+.mono img{filter:grayscale(100%)}
+body.grid .frame:has(img[src])::after{content:'';position:absolute;inset:0;pointer-events:none;background-size:10% 10%;background-image:linear-gradient(to right,#71e6ff99 1px,#090b1155 1px 2px,transparent 2px),linear-gradient(to bottom,#71e6ff99 1px,#090b1155 1px 2px,transparent 2px)}
+i{position:absolute;width:14px;height:14px;border:2px solid white;box-shadow:0 0 0 2px #101319;background:#ec5757;border-radius:50%;transform:translate(-50%,-50%);z-index:1;pointer-events:none}
+.clean i{display:none}
+output{display:block;margin-top:12px;font-variant-numeric:tabular-nums}
+#delta{font-size:18px;color:#69dfcd;padding:10px 0}
+</style>
+<header>TOOLS_C &nbsp; / &nbsp; AGENT VISION</header>
+<h1>Сверка по референсу</h1>
+<p>Выберите два изображения. Отметьте один и тот же ориентир на каждом. Сравнивайте только одинаковый кадр без независимой обрезки.</p>
+<nav>
+<label><input type="checkbox" id="grid"> Сетка 10 × 10</label>
+<label><input type="checkbox" id="marks" checked> Точки</label>
+<label><input type="checkbox" id="mono"> Оттенки серого</label>
+<button id="reset">Сбросить точки</button>
+</nav>
+<main>
+<figure><figcaption><label for="a">Референс</label><input id="a" type="file" accept="image/png,image/jpeg,image/webp"></figcaption>
+<div class="frame"><img alt="Референс"><i hidden></i></div><output></output></figure>
+<figure><figcaption><label for="b">Рендер</label><input id="b" type="file" accept="image/png,image/jpeg,image/webp"></figcaption>
+<div class="frame"><img alt="Результат"><i hidden></i></div><output></output></figure>
+</main>
+<output id="delta" aria-live="polite"></output>
+<small>Начало слева сверху. X вправо, Y вниз. Смещение рассчитано как рендер минус референс. Это ручная оценка. Проекция, поза и калибровка требуют отдельной проверки. Файлы остаются на устройстве.</small>
+<script>
+'use strict';
+function point(x,y,w,h){
+  if(![x,y,w,h].every(Number.isFinite)||x<0||y<0||x>=w||y>=h) return null;
+  return {u:x/w,v:y/h,col:1+Math.floor(10*x/w),row:1+Math.floor(10*y/h)};
+}
+function difference(a,b,aw,ah,bw,bh){
+  if(!a||!b||aw*bh!==ah*bw) return null;
+  const x=b.u-a.u,y=b.v-a.v;
+  return [100*x,100*y,bw*x,bh*y];
+}
+const byId=id=>document.getElementById(id);
+const fmt=n=>(Math.abs(n)<0.005?0:n).toFixed(2);
+const panels=Array.from(document.querySelectorAll('figure'),el=>({
+  file:el.querySelector('input'),img:el.querySelector('img'),pin:el.querySelector('i'),
+  out:el.querySelector('output'),url:null,seq:0,p:null,ready:false
+}));
+function refresh(){
+  const [a,b]=panels,info=byId('delta');
+  info.textContent='';
+  for(const s of panels){
+    s.pin.hidden=!s.p;
+    if(!s.ready) continue;
+    const p=s.p;
+    s.out.textContent=s.img.naturalWidth+' × '+s.img.naturalHeight;
+    if(p){
+      s.pin.style.left=(p.u*100)+'%';
+      s.pin.style.top=(p.v*100)+'%';
+      s.out.textContent+=' · X '+fmt(p.u*100)+'%  Y '+fmt(p.v*100)+'% · столбец '+p.col+', строка '+p.row;
+    }
+  }
+  if(!a.ready||!b.ready) return;
+  const w=a.img.naturalWidth,h=a.img.naturalHeight,W=b.img.naturalWidth,H=b.img.naturalHeight;
+  if(w*H!==h*W){info.textContent='Разные пропорции кадра. Сначала согласуйте область сравнения.';return}
+  if(!a.p||!b.p) return;
+  const [x,y,px,py]=difference(a.p,b.p,w,h,W,H).map(fmt);
+  info.textContent='ΔX '+x+' п. п. ('+px+' px)   /   ΔY '+y+' п. п. ('+py+' px) · в пикселях рендера';
+}
+function reset(){for(const s of panels)s.p=null;refresh()}
+byId('reset').onclick=reset;
+for(const [id,cls,invert] of [['grid','grid',false],['marks','clean',true],['mono','mono',false]]){
+  const el=byId(id);
+  el.onchange=()=>document.body.classList.toggle(cls,el.checked!==invert);
+  el.onchange();
+}
+for(const s of panels){
+  s.file.onchange=async()=>{
+    const f=s.file.files[0];if(!f)return;
+    const seq=++s.seq;
+    s.ready=false;s.img.removeAttribute('src');s.out.textContent='';
+    if(s.url)URL.revokeObjectURL(s.url);
+    s.url=null;reset();
+    if(!['image/png','image/jpeg','image/webp'].includes(f.type)||f.size>33554432){
+      s.out.textContent='Выберите PNG, JPEG или WebP до 32 МиБ.';return;
+    }
+    const url=URL.createObjectURL(f);
+    try{
+      s.img.src=url;
+      await s.img.decode();
+      if(seq!==s.seq)return;
+      s.url=url;s.ready=true;refresh();
+    }catch{
+      if(seq===s.seq){s.img.removeAttribute('src');s.out.textContent='Не удалось открыть изображение.'}
+    }finally{if(s.url!==url)URL.revokeObjectURL(url)}
+  };
+  s.img.onclick=e=>{
+    if(!s.ready)return;
+    const r=s.img.getBoundingClientRect();
+    const p=point(e.clientX-r.left,e.clientY-r.top,r.width,r.height);
+    if(p){s.p=p;refresh()}
+  };
+}
+</script>
+</html>

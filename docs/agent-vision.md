@@ -28,6 +28,20 @@ contract. Evaluation may itself be costly; scope modifiers/objects proportionall
 Use existing `blender_contacts.py` for selected-pair contacts; its sampled
 proximity is not a certified global minimum clearance or a motion sweep.
 
+## Optional manual alignment
+
+For close matches use [reference registration](../skills/blender-pipeline/references/techniques/reference-registration.md)
+and, if useful, open [the offline grid](../tools/reference_grid.html) locally.
+Confirm a common crop and aspect before measuring. For example, (300,240) to
+(280,272) on a 1000 × 800 frame is −2 and +4 percentage points, or −20 and
++32 pixels. A single offset cannot determine its cause.
+
+Keep grid lines and notes out of originals, captures, masks and hashes. Without
+masks report a manual estimate only. Do not manufacture comparison.json.
+For schema v1 use at most 256 landmarks on the same registered pixel plane.
+Never put cell IDs or percentage fields in a job. Registration, threshold,
+source and pose requirements below still apply. No metric grants VISUAL PASS.
+
 ## Comparison
 
 Run `python tools/vision_compare.py TASK/job.json --output TASK/NEW_COMPARISON`.

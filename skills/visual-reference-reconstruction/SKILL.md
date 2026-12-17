@@ -62,6 +62,9 @@ USER REQUIRED > ORIGINAL REFERENCE / LOCKED HERO > MODEL CONTRACT > GENERATED MU
    for example landmarks; geometry remains the character owner's task.
    Distinguish visible surfaces, occluded parts and unknowns.
    Perspective measurements are estimates, not orthographic dimensions.
+   For a close match, choose a few labelled landmarks now. Use the optional
+   [frame grid](../blender-pipeline/references/techniques/reference-registration.md)
+   to check their displacement at blockout. Keep derived notes outside the packet.
 3. **Classify every reconstructed claim.** `CONFIRMED` = directly visible fact in
    authoritative source evidence, with a region and observation. `INFERRED` = supported
    interpretation with explicit reasoning. `SPECULATIVE` = unsupported hidden form or
