@@ -36,21 +36,21 @@ def assembly_fit_route(task):
 
 
 def render_context(root, owner, procedures=(), *, task=""):
-    # Keep the reader's two-argument API: a live adapter may cache that module.
     reader = runpy.run_path(str(Path(__file__).with_name('read_blender_skill.py')))
-    content=reader['render'](root,owner)
-    # One dependency inventory for direct, legacy and context readers. A cached
-    # two-argument renderer may omit documents, but cannot redefine this list.
-    options = dict(task=task) if owner == "blender-vehicle-modeling" else {}
-    paths=[p for p in reader['document_paths'](root,owner,**options) if f'SOURCE: {p}\n\n' not in content]
+    paths = reader['document_paths'](root, owner, task=task)
+    return _render_paths(root, paths, procedures)
+
+
+def _render_paths(root, paths, procedures):
+    """Use the same ordered inventory for single-owner and batched reads."""
     for procedure in procedures:
         if procedure not in PROCEDURES:
             raise ValueError(f'Unknown Blender procedure: {procedure}')
         paths.append(PROCEDURES[procedure])
         if procedure == 'retopology':
             paths.append('skills/blender-pipeline/references/techniques/deformation-checks.md')
-    return content+''.join(f"\n\nSOURCE: {path}\n\n{existing(root,path).read_text(encoding='utf-8')}"
-                           for path in dict.fromkeys(paths))
+    return "\n\n".join(f"SOURCE: {path}\n\n{existing(root,path).read_text(encoding='utf-8')}"
+                       for path in dict.fromkeys(paths))
 
 
 def resolve_root(project):
@@ -64,9 +64,26 @@ def resolve_root(project):
     return root
 
 
+# Postposed exclusions are bounded to lists of stages. Preserve adjacent
+# positive instructions, including a later, separately requested export.
+_STAGE_NOUN = (r"(?:риг(?:гинг)?|анимаци[яию]|экспорт(?:\s+(?:в\s+)?\.?gl(?:b|tf))?|"
+               r"запуск(?:\s+игры)?|rig(?:ging)?|animation|export|game\s+launch)")
+_EXCLUDED_STAGES = re.compile(
+    rf"\b{_STAGE_NOUN}(?:(?:\s*,\s*(?:(?:и|and)\s+)?|\s+(?:и|или|and|or)\s+){_STAGE_NOUN})*"
+    r"\s+(?:не\s+(?:нуж(?:ны|на|ен|но)|требу(?:ется|ются))|(?:is|are)\s+not\s+(?:needed|required))\b", re.I)
+
+
+def diorama_creation(query):
+    return bool(re.search(
+        r"\b(?:create|build|make|model|recreate|reconstruct)\s+(?:(?:a|the|an|3d|new|editable)\s+)*diorama\b|"
+        r"\b(?:воссозда|созда|сдела|смодел|постро)\w*\s+(?:в\s+(?:blender|блендере)\s+)?"
+        r"(?:(?:3d|новую|объ[её]мную|редактируемую)\s+)*диорам[уы]\b", query))
+
+
 def action_query(task):
     """Bounded clause filtering for suggestions, never an authorization decision."""
     task = re.sub(r'\b(?:сделай|сделать|проведи|провести)\s+(?=ревью|аудит|обзор|проверк)', '', task.strip().lower())
+    task = _EXCLUDED_STAGES.sub(" ", task)
     def trailing_preservation(match):
         clause = match.group(1)
         preserve = re.search(r'\bсохран(?:ить|и|ять)\s*$', clause)
@@ -156,7 +173,7 @@ def primary_geometry_revision(query):
 
 def geometry_intent(query):
     """Creation or explicit primary-shape revision, not surface finishing."""
-    return bool(re.search(
+    return bool(diorama_creation(query) or re.search(
         r'\b(?:create|build|make|model|remodel|rebuild|redesign|rework|overhaul|blockout)\b|'
         r'(?:созда|сдела|смодел|постро|перестро|передел|переработ)\w*|блокаут', query) or primary_geometry_revision(query))
 
@@ -183,7 +200,7 @@ def robot_modeling_route(query):
         r'(?:созда|сдела|смодел|постро|передел|перестро)\w*\s+'
         r'(?:(?:модель|[а-яё]+(?:ого|ую|ый|ий|ой|ые|ое|ных|ный|кого))\s+)*'
         r'(?:робот|мех\w*|манипулятор|механизм)', query)
-    return bool(domain and (create or primary_geometry_revision(query) or re.search(r'\bblockout\b|блокаут',query)))
+    return bool(domain and (create or diorama_creation(query) or primary_geometry_revision(query) or re.search(r'\bblockout\b|блокаут',query)))
 
 
 def destruction_route(query):
@@ -210,6 +227,9 @@ def destruction_route(query):
 
 def imported_asset_recovery_route(query):
     """Existing-asset repairs; supplier/asset nouns alone do not start recovery."""
+    # "отдельно редактируемыми" and "separately editable" describe
+    # editability. Retain real imperatives such as "отдели" and "separate".
+    query = re.sub(r"\bотдельн\w*|\bseparate(?=\s+editable\b)", "", query)
     source = re.search(
         r'\b(?:imported|supplied|existing|selected|third[- ]party|scanned|scan|tripo|meshy)\b|'
         r'импортир|загруженн|готов\w*\s+модел|существующ|выделенн|скан\w*', query)
@@ -322,7 +342,7 @@ def _route_task(task):
     # A stage-only request loads its existing procedure; asset nouns are context.
     # Explicit geometry creation may co-route with a requested UV/retopo stage.
     primary_revision = primary_geometry_revision(query)
-    if (procedures or polishing or transfer) and not destruction and not primary_revision and not re.search(
+    if (procedures or polishing or transfer) and not destruction and not primary_revision and not diorama_creation(query) and not re.search(
         r'\b(?:create|build|model|remodel|redesign|rework)\s+(?!(?:(?:an?|the)\s+)?(?:retopo|uv|material|texture|normal\s+map|bake|glow|emission|dirt|weathering|surface\s+crack|decal|logo|graphic|pattern|reference\s+surface\s+transfer))|'
         r'(?:созда|сдела|смодел|постро|передел|переработ)\w*\s+(?!(?:ретополог|uv|материал|текстур|разв[её]ртк|свечени|гряз|пот[её]ртост|декал|логотип|перенос))',query):
         return list(dict.fromkeys(routes))
@@ -330,6 +350,13 @@ def _route_task(task):
     if re.search(r'гараж|\bgarages?\b|\b(?:building|buildings|house|houses|architecture|architectural|facade|façade|roof|modular\s+(?:building|architecture|kit|wall)|wall\s+module|floor\s+module|building\s+blockout)\b|здани|\bдом(?:ик\w*|а|у|ом|е)?\b|постройк|архитект|фасад|крыш(?:а|и|у|ей|е)\b|модульн.*(?:здани|дом|стен)',geometry): routes.append('blender-architecture-environment')
     if re.search(r'\b(?:environment\s+assets?|street\s+furniture|site\s+fixtures?|bench(?:es)?|street\s*lamps?|lamp\s*posts?|bollards?|hydrants?|litter\s*bins?|trash\s*bins?|bike\s*racks?|planters?|fence\s+panels?|railing\s+panels?|(?:traffic|roadside)\s+barriers?|road\s+signs?|street\s+signs?|standalone\s+signs?)\b|скамейк|скамь|\bзабор\w*|уличн.*фонар|фонарн.*столб|урн(?:а|ы|у|ой)?\b|боллард|гидрант|велопарков|заборн.*секц|секц.*забор|огражд.*секц',query): routes.append('blender-environment-assets')
     if re.search(r'\b(?:road|roads|street\s+surface|sidewalks?|pavements?|curbs?|kerbs?|gutters?|medians?|crosswalks?|pedestrian\s+crossing|paths?|trails?|road\s+shoulders?|intersections?|roundabouts?|ramps?|roadways?|lane\s+network)\b|дорог|тротуар|бордюр|поребрик|обочин|пешеходн.*переход|переход.*дорог|перекр[её]ст|тропин|дорожк|медиан|разделительн.*полос|съезд|рамп',geometry): routes.append('blender-roads-infrastructure')
+    creating = diorama_creation(query) or bool(re.search(
+        r"(?:\b(?:create|make|build|recreate|reconstruct)|(?:^|[.;\n]|\bthen\b)\s*model)\s+(?!(?:a |the )?(?:rig|animation|material|texture|export|render)\b)|"
+        r"\b(?:созда|смодел|воссозда|постро|сдела)\w*\s+(?!(?:риг|анимац|материал|текстур|экспорт|рендер))", query))
+    if creating and re.search(r"\b(?:лейк(?:а|у|е|и|ой|ою|ами)|леек|горш(?:ок|к(?:а|и|ов|ом|у|е))|watering cans?|flower ?pots?)\b", query):
+        routes.append('blender-props')
+    if creating and re.search(r"\b(?:растени(?:е|я|й|ю|ем|ями)|рост(?:ок|к(?:а|и|ов|ом|у|е))|seedlings?|sprouts?|plant)\b", query):
+        routes.append('blender-vegetation')
     if re.search(r'\bбоч(?:к|ек)|\bbarrels?\b|\b(?:prop|props|furniture|(?:dining\s+|office\s+)?chairs?|stools?|tables?|shel(?:f|ves)|shelving|cabinets?|crates?|toolbox(?:es)?|tool\s+prop|wrench|hammer|bottle|book|clutter|decor|hand[- ]?held\s+(?:object|prop)|interior\s+prop|set[- ]?dressing\s+prop)\b|реквизит|мебел|стул|табурет|стол(?:ик|а|у|ом)?\b|полк(?:а|и|у|ой)?\b|шкаф|ящик|инструмент|молоток|гаечн.*ключ|бутылк|книг|декор|интерьерн.*проп|ручн.*предмет|мелк.*проп',query): routes.append('blender-props')
     vehicle_creation = geometry_intent(query) and not re.search(r"\blods?\b", query) and re.search(
         r'\b(?:машин(?!ист)|танк|бронетехник|броневик|багги|вездеход|гусеничн|седан|трактор)|'
@@ -412,6 +439,8 @@ def route_task(task, *, root=ROOT):
         return ['project-audit']
     visual = bool(re.search(r'\b(?:images?|references?|blueprints?|photos?|multiview|multi-view)\b|'
                             r'референс|изображени|картинк|черт[её]ж|фото', query))
+    if diorama_creation(query) and re.search(r"\.(?:png|webp|jpe?g)\b", query):
+        visual = True
     visual = visual or (human_form_creation(query) and bool(re.search(
         r'\b(?:this|that)\s+(?:person|man|woman|head|face)|этого\s+(?:человек|парн|мужчин)|этой\s+(?:женщин|девушк)', query)))
     analysis = bool(re.search(r'\b(?:analy[sz]e|reconstruct|technical\s+reference\s+pack|pass\s*0)\b|'
@@ -459,6 +488,8 @@ def route_task(task, *, root=ROOT):
     complex_design = new_design and 'blender-robot-mechanism-modeling' in owners
     if not stage_only and (visual or description or complex_design) and (geometry_intent(query) or human_form_creation(query)) and (domain or destruction_design or (visual or description) and owners == ['blender-pipeline']):
         owners = ['visual-reference-reconstruction', *owners]
+    if diorama_creation(query) and "blender-export-validation" in owners:
+        owners = [o for o in owners if o != "blender-export-validation"] + ["blender-export-validation"]
     return list(dict.fromkeys(owners))
 
 
@@ -506,13 +537,58 @@ def _context_documents(content):
     return result
 
 
-def context(root, task, max_chars=60000, known_documents=None, requested_documents=()):
+def _delivery_plan(owners, phases):
+    # Explicit stage chains retain the original first-phase boundary. Do
+    # not infer a production sequence for rigging, gameplay or recovery.
+    design = 'visual-reference-reconstruction'
+    export = 'blender-export-validation'
+    if (phases or len(owners) < 2 or owners[0] != design or
+            any(o.startswith('godot-') or o in ('blender-animation', 'blender-rigging-skinning',
+                                                'blender-imported-asset-recovery') for o in owners)):
+        return {'context': phases[0] if phases else owners}
+    groups = {'design': [design], 'model': [o for o in owners if o not in (design, export)],
+              'export': [export] if export in owners else []}
+    return {k: v for k, v in groups.items() if v}
+
+
+def _preview(root, task, owners, phases, reasons, plan):
+    # Discovery has no bodies, SHA receipts, task echo or "read" claims.
+    from skill_catalog import route_cards, search
+    cards = []
+    candidates = []
+    if owners:
+        records = route_cards(root, owners)
+        for owner in owners:
+            row = records[owner]
+            cards.append(dict(id=owner, canonical=row['name'], reason=reasons[owner],
+                              description=row['description'][:240]))
+    else:
+        matches = search(root, task, 3, metadata_only=True)
+        candidates = [dict(id=r['name'], description=r['description'][:240])
+                      for r in matches.get('results', [])]
+    return dict(ok=bool(owners), status_scope='ROUTE_PREVIEW', context_loaded=False,
+                execution_status='NOT_EVALUATED', acceptance_status='NOT_EVALUATED',
+                routing=dict(owners=owners, sequence=phases, plan=plan if owners else {}),
+                cards=cards, candidates=candidates, mode_order=list(plan) if owners else [],
+                next_mode=next(iter(plan)) if owners else None,
+                limits=('Suggestions only. Load the indicated mode with the same task before work. '
+                        'Proceed only after actual upstream checks.' if owners else
+                        'Clarify the operation or select a supported owner. No procedure loaded.'))
+
+
+def context(root, task, max_chars=60000, known_documents=None, requested_documents=(), *, mode="context"):
     """Stateless atomic delivery. Receipts apply only to this caller's retained context.
 
     Clear receipts for a new agent/chat or after context loss. Missing documents
     are never cut mid-rule. Retained hashes must match current normalized UTF-8 text.
     """
+    if mode not in ('context', 'preview', 'design', 'model', 'export'):
+        raise ValueError('Unknown context mode')
+    if mode == 'preview' and (known_documents or requested_documents):
+        raise ValueError('Preview cannot consume receipts or request documents')
     requested=route_task(task, root=root)
+    if not requested and mode == 'preview':
+        return _preview(root, task, [], [], {}, {})
     if not requested:
         from skill_catalog import search
         matches = search(root, task, max_results=3).get("results", [])
@@ -525,7 +601,13 @@ def context(root, task, max_chars=60000, known_documents=None, requested_documen
                     error='No supported task intent; no procedure loaded')
     all_requested = requested
     phases = stage_phases(task, root)
-    if phases: requested = phases[0]
+    plan = _delivery_plan(all_requested, phases)
+    if mode not in ('preview', 'context'):
+        if mode not in plan:
+            raise ValueError('Mode is not offered for this route. Request preview first.')
+        requested = plan[mode]
+    elif phases:
+        requested = phases[0]
     deferred = [o for o in all_requested if o not in requested]
     explicit = resolve_identifier(root, task)
     query = action_query(task)
@@ -551,6 +633,8 @@ def context(root, task, max_chars=60000, known_documents=None, requested_documen
         else:
             reasons[owner] = ('geometry_intent:' if geometry_intent(query) and
                               owner.startswith('blender-') else 'intent_rule:') + owner
+    if mode == 'preview':
+        return _preview(root, task, all_requested, phases, reasons, plan)
     procedures=procedure_routes(action_query(task)) if 'blender-pipeline' in requested else []
     known_documents = known_documents or {}
     if not isinstance(known_documents, dict) or any(not isinstance(p,str) or not isinstance(h,str)
@@ -562,8 +646,11 @@ def context(root, task, max_chars=60000, known_documents=None, requested_documen
     godot_only = (any(o.startswith("godot-") for o in requested)
                   and all(o == "verification" or o.startswith("godot-") for o in requested)
                   and not re.search(r"blender|блендер|\bgl[bt]f?\b|\.blend|модел|меш|\b(?:model|mesh)\b", query))
+    manifest = catalog(root)
+    reader = runpy.run_path(str(Path(__file__).with_name('read_blender_skill.py')))
     for name in requested:
-        content=render_context(root,name,procedures if name == 'blender-pipeline' else (), task=query)
+        paths = reader['_paths_from_manifest'](manifest, name, task=query)
+        content = _render_paths(root, paths, procedures if name == 'blender-pipeline' else ())
         blocks=_context_documents(content)
         # This pointer repeats foundation/pipeline rather than adding rules.
         defer={'skills/blender-pipeline/references/core.md':'Legacy compatibility pointer; foundation and pipeline are delivered directly'}
@@ -637,7 +724,7 @@ def context(root, task, max_chars=60000, known_documents=None, requested_documen
         row['ok']=not row['missing_documents']; row['truncated']=not row['ok']
     missing=[p for p in missing if documents[p]['status']=='pending']
     return dict(ok=all(s['ok'] for s in loaded),task=task,skills=loaded,
-                status_scope='CONTEXT_DELIVERY', execution_status='NOT_EVALUATED',
+                mode=mode, status_scope='CONTEXT_DELIVERY', execution_status='NOT_EVALUATED',
                 acceptance_status='NOT_EVALUATED',
                 documents=list(documents.values()),missing_documents=missing,
                 conditional_documents=list(conditional.values()),

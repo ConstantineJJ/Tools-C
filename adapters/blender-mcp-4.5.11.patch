@@ -1,0 +1,75 @@
+diff --git a/mcp-server/blender_mcp_server.py b/mcp-server/blender_mcp_server.py
+--- a/mcp-server/blender_mcp_server.py
++++ b/mcp-server/blender_mcp_server.py
+@@ -43,6 +43,10 @@
+ SKILL_ROUTING_INSTRUCTIONS = """
+ Blender skill routing:
+ 
++- For mixed or ambiguous tasks start with get_skill_context(task, mode="preview").
++  This returns metadata only. Load the suggested modes in order with the same
++  task and retained receipts. Never count discovery as reading or acceptance.
++
+ - Before scoped Blender modeling or review, load the relevant canonical owner
+   for characters, animals, architecture, environment assets, roads, props,
+   vehicles, product/electronics, vegetation or sculpting.
+@@ -572,17 +576,21 @@
+ @mcp.tool(annotations=_annotations(read_only=True, idempotent=True))
+ def get_skill_context(task: str, max_chars: int = 60000,
+                       known_documents: Optional[Dict[str, str]] = None,
+-                      requested_documents: Optional[List[str]] = None) -> Dict[str, Any]:
++                      requested_documents: Optional[List[str]] = None,
++                      mode: Literal["context", "preview", "design", "model", "export"] = "context") -> Dict[str, Any]:
+     """
+-    Load scoped canonical instructions for Blender modeling, review and delivery.
++    Preview routes without procedures (mode="preview") or load canonical instructions.
++    Default "context" preserves full delivery. Use "design", "model" or "export"
++    only when offered in routing.plan, after the previous checks.
+ 
+     Covers characters, environment, props, vegetation and specialist stages.
+     Shared documents are deduplicated. Continue missing_documents with receipts
+     and requested_documents; fetch conditional references before their operation.
+     """
+     try:
++        options = {} if mode == 'context' else {'mode': mode}
+         return _canonical_helper('mcp_runtime.py')['context'](_tools_root(), task, max_chars,
+-                    known_documents=known_documents, requested_documents=requested_documents or [])
++                    known_documents=known_documents, requested_documents=requested_documents or [], **options)
+     except Exception as exc:
+         return dict(ok=False, task=task, error=str(exc))
+ 
+diff --git a/tests/test_route_modes.py b/tests/test_route_modes.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_route_modes.py
+@@ -0,0 +1,31 @@
++"""Local FastMCP schema and response checks. No tunnel, scene or restart."""
++import importlib.util
++from pathlib import Path
++import unittest
++
++SERVER = Path(__file__).resolve().parents[1] / 'mcp-server' / 'blender_mcp_server.py'
++
++
++class RouteModes(unittest.IsolatedAsyncioTestCase):
++    async def test_preview_wire(self):
++        spec = importlib.util.spec_from_file_location('offline_router', SERVER)
++        module = importlib.util.module_from_spec(spec)
++        spec.loader.exec_module(module)
++        bridge = module.mcp
++        tool = next(t for t in await bridge.list_tools() if t.name == 'get_skill_context')
++        self.assertEqual(tool.inputSchema['properties']['mode']['default'], 'context')
++        task = 'Воссоздай диораму робота с лейкой и ростком по референсу. Экспорт GLB.'
++        async def call(**kw):
++            result = await bridge.call_tool('get_skill_context', kw)
++            return result[1]['result']
++        response = await call(task=task, mode='preview')
++        self.assertEqual(response['status_scope'], 'ROUTE_PREVIEW')
++        self.assertFalse(response['context_loaded'])
++        self.assertEqual(response['mode_order'], ['design', 'model', 'export'])
++        bad = await call(task=task, mode='preview', requested_documents=['docs/foundation.md'])
++        self.assertFalse(bad['ok'])
++        entry = await call(task=task, mode='design')
++        self.assertTrue(entry['ok'])
++        self.assertEqual(entry['routing']['active_owners'], ['visual-reference-reconstruction'])
++        classic = await call(task='verification')
++        self.assertEqual(classic['status_scope'], 'CONTEXT_DELIVERY')
