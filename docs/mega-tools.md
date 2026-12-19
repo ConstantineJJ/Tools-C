@@ -40,6 +40,32 @@ delivery boundary. `ok` covers active context only. Request the next owner by ID
 after the actual preceding gate; no state/approval engine or Ledger is created.
 Short mixed-domain requests retain their existing co-owner context behavior.
 
+## Optional route preview and scoped reads
+
+Use get_skill_context(task, mode="preview") for uncertain or mixed tasks
+when mode is exposed. ROUTE_PREVIEW validates manifest identities and reads
+bounded frontmatter only. A known route reads its matching headers. Unknown
+intent can search catalog headers, never the entrypoint-body fallback. An
+alias keeps its lookup key and reports its canonical owner. The normal
+find_skills recipe search and read_skill compatibility calls remain available.
+
+Preview returns mode_order and routing.plan. Pass the original scoped task
+to each mode, verify the returned owners against the request, and carry the
+union of retained receipts across calls. A changed brief needs fresh routing.
+Scope follows user intent. A plan neither authorizes operations nor enforces
+previous checks. A preview never accepts receipts or requested documents.
+Unclear suggestions require disambiguation before procedural work.
+
+- Default context retains the existing route and explicit-sequence boundary.
+- Eligible mixed reconstruction routes offer design (PASS 0), model (current
+  co-owners and procedures) and export only when requested. A mode outside
+  the plan is invalid. No automatic progression or process-wide cache.
+- Continue missing_documents in the same mode before dependent work. Read
+  conditional_documents when applicable, including form development before
+  construction and evidence before capture. Refresh after context loss.
+- Delivery still validates the full catalog once per call. Selection does
+  not. Never claim a loaded procedure was executed from routing or hashes.
+
 ## Behavioral trial contract
 
 Scenario IDs belong to the trial scope, not a new global requirement registry.

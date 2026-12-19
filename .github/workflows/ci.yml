@@ -59,9 +59,9 @@ jobs:
           test -x "$TOOLS_C_GODOT"
           python -B -m unittest discover -s tests -p test_godot_engine.py -v
 
-  release_458:
+  release_4511:
     # Single approved main transition. Later pushes and pull requests cannot publish.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == '3639d879f03b5e8388c698795c83ccae716c1f95'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == 'ae75d2fb5a4252f619b0ba70e5c8e7b7f197fee0'
     needs: [checks, godot]
     runs-on: ubuntu-latest
     permissions:
@@ -70,17 +70,17 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Package the merged public source and publish v4.5.8
+      - name: Package the merged public source and publish v4.5.11
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          test "$(jq -r .version manifest.json)" = 4.5.8
-          git archive --format=zip --prefix=Tools_C-4.5.8/ -o Tools_C-4.5.8.zip HEAD
-          unzip -tq Tools_C-4.5.8.zip
-          unzip -Z1 Tools_C-4.5.8.zip > "$RUNNER_TEMP/files.txt"
+          test "$(jq -r .version manifest.json)" = 4.5.11
+          git archive --format=zip --prefix=Tools_C-4.5.11/ -o Tools_C-4.5.11.zip HEAD
+          unzip -tq Tools_C-4.5.11.zip
+          unzip -Z1 Tools_C-4.5.11.zip > "$RUNNER_TEMP/files.txt"
           if grep -E '/(\.app\.json|\.local/|.*\.bak-|Project-pulse\.md|AGENTS\.md)' "$RUNNER_TEMP/files.txt"; then exit 1; fi
-          unzip -p Tools_C-4.5.8.zip Tools_C-4.5.8/manifest.json | jq -e '.version == "4.5.8" and (.skills | length == 34)' >/dev/null
-          grep -Fxq 'Tools_C-4.5.8/adapters/blender-mcp-4.5.8.patch' "$RUNNER_TEMP/files.txt"
-          sha256sum Tools_C-4.5.8.zip > SHA256SUMS.txt
-          gh release create v4.5.8 Tools_C-4.5.8.zip SHA256SUMS.txt --target "$GITHUB_SHA" --title "Tools_C 4.5.8" --notes-file docs/release-v4.5.8.md
+          unzip -p Tools_C-4.5.11.zip Tools_C-4.5.11/manifest.json | jq -e '.version == "4.5.11" and (.skills | length == 34)' >/dev/null
+          grep -Fxq 'Tools_C-4.5.11/adapters/blender-mcp-4.5.11.patch' "$RUNNER_TEMP/files.txt"
+          sha256sum Tools_C-4.5.11.zip > SHA256SUMS.txt
+          gh release create v4.5.11 Tools_C-4.5.11.zip SHA256SUMS.txt --target "$GITHUB_SHA" --title "Tools_C 4.5.11" --notes-file docs/release-v4.5.11.md

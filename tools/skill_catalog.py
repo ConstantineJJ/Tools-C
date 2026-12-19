@@ -8,7 +8,7 @@ import runpy
 from validation_core import existing, require, catalog_manifest, resolve_identifier
 
 
-def _header(path):
+def _header(path, *, title=True):
     # No persistent cache: same-size/same-mtime edits are visible immediately.
     lines = []
     with path.open(encoding='utf-8') as stream:
@@ -19,8 +19,8 @@ def _header(path):
             lines.append(line)
             if len(lines) > 1 and line.strip() == '---': break
         require(lines[0].strip() == '---' and lines[-1].strip() == '---', 'Invalid skill header', 'E_CATALOG')
-        heading = stream.readline(1024)
-        if not heading.strip(): heading = stream.readline(1024)
+        heading = stream.readline(1024) if title else ""
+        if title and not heading.strip(): heading = stream.readline(1024)
     front = ''.join(lines[1:-1])
     values = {}
     for key in ('name', 'description'):
@@ -39,7 +39,7 @@ def _header(path):
     return values, heading.removeprefix('# ').strip()
 
 
-def _records(root):
+def _records(root, *, selected=None, titles=True):
     manifest = catalog_manifest(root)
     aliases, by_owner = [], {}
     for name, item in manifest['blender_aliases'].items():
@@ -48,11 +48,18 @@ def _records(root):
         by_owner.setdefault(owner, []).append(name)
     records = []
     for item in manifest['skills']:
-        header, title = _header(existing(root, item['path']))
+        if selected is not None and item['id'] not in selected and not selected.intersection(by_owner.get(item['id'], ())):
+            continue
+        header, title = _header(existing(root, item['path']), title=titles)
         require(header['name'] == item['id'], 'Skill name differs from manifest', 'E_CATALOG')
         records.append(dict(name=item['id'], path=item['path'], description=header['description'],
                             title=title or item['id'], aliases=sorted(by_owner.get(item['id'], []))))
     return records, aliases
+
+
+def route_cards(root, owners):
+    records, _ = _records(root, selected=set(owners), titles=False)
+    return {key: r for r in records for key in [r['name'], *r['aliases']]}
 
 
 def listing(root):
@@ -85,11 +92,11 @@ SEARCH_TRANSLATIONS = {
 }
 
 
-def search(root, query, max_results=10):
+def search(root, query, max_results=10, *, metadata_only=False):
     query = (query or '').strip()
     terms = _words(query)
     if not terms: return dict(ok=False, error='Query is empty or contains no searchable terms.')
-    records, _ = _records(root)
+    records, _ = _records(root, titles=not metadata_only)
     limit = max(1, min(int(max_results), 25))
     selected = [r for r in records if query.casefold() in {n.casefold() for n in [r['name'], *r['aliases']]}]
     phase = 'metadata'
@@ -115,7 +122,7 @@ def search(root, query, max_results=10):
             selected = [r for r in records if terms & _words(metadata(r))]
         # Precise recipe lookup retains entrypoint fallback, without dependencies.
         # Never scan bodies for a broad sentence or a misspelled canonical ID.
-        if not selected and len(terms) == 1 and '-' not in query and '_' not in query:
+        if not metadata_only and not selected and len(terms) == 1 and '-' not in query and '_' not in query:
             phase = 'entrypoint'
             for row in records:
                 body = existing(root, row['path']).read_text(encoding='utf-8')

@@ -1,4 +1,6 @@
-# Tools_C 4.5.10
+# Tools_C 4.5.11
+
+[4.5.11 · route preview and phased context delivery](docs/mega-tools.md#optional-route-preview-and-scoped-reads)
 
 [4.5.10 · visual review and optional measurement grid](docs/agent-vision.md)
 

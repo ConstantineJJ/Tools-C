@@ -38,7 +38,11 @@ FORM_OWNERS = {"blender-character-modeling", "blender-anime-character-modeling",
 
 def document_paths(root, alias, *, task=""):
     """Ordered canonical document identities, independent of context transport."""
-    manifest = catalog(root)
+    return _paths_from_manifest(catalog(root), alias, task=task)
+
+
+def _paths_from_manifest(manifest, alias, *, task=""):
+    """Share one validated catalog within a delivery call, never across calls."""
     canonical = {s["id"]: s["path"] for s in manifest["skills"]}
     if alias not in manifest["blender_aliases"] and alias not in canonical:
         raise ValueError(f"Unknown Blender skill alias: {alias}")
